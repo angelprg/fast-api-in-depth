@@ -6,9 +6,10 @@ decides when the whole piece of work is complete.
 
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
+from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, and_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
@@ -26,6 +27,8 @@ from shop.catalog.models import Category, Product, ProductVariant
 from shop.catalog.schemas import (
     CategoryCreate,
     ProductCreate,
+    ProductQuery,
+    ProductSort,
     ProductUpdate,
     VariantCreate,
 )
@@ -46,6 +49,15 @@ def constraint_errors(errors: dict[str, ShopError]) -> Iterator[None]:
 
 # What a response needs to know about a product, loaded in a fixed number of queries.
 WITH_DETAILS = (joinedload(Product.category), selectinload(Product.variants))
+
+
+# Clients choose a name, never a column. Every order ends with the unique id, because
+# products with equal names would otherwise come back in a random order.
+SORT_ORDERS: dict[ProductSort, tuple[ColumnElement[Any], ...]] = {
+    ProductSort.NEWEST: (Product.id.desc(),),
+    ProductSort.OLDEST: (Product.id.asc(),),
+    ProductSort.NAME: (Product.name.asc(), Product.id.asc()),
+}
 
 
 async def create_category(session: AsyncSession, data: CategoryCreate) -> Category:
@@ -88,10 +100,33 @@ async def create_product(session: AsyncSession, data: ProductCreate) -> Product:
     return product
 
 
-async def list_products(session: AsyncSession, limit: int) -> Sequence[Product]:
-    # Ids are UUIDv7, which sort by creation time, so this puts the newest first.
+def matching(filters: ProductQuery) -> list[ColumnElement[bool]]:
+    """The conditions that a product has to meet."""
+    conditions: list[ColumnElement[bool]] = []
+    if filters.category is not None:
+        conditions.append(Product.category.has(Category.slug == filters.category))
+
+    # Collected first, so that one and the same variant has to meet both limits.
+    price_limits: list[ColumnElement[bool]] = []
+    if filters.min_price is not None:
+        price_limits.append(ProductVariant.price_minor >= filters.min_price)
+    if filters.max_price is not None:
+        price_limits.append(ProductVariant.price_minor <= filters.max_price)
+    if price_limits:
+        conditions.append(Product.variants.any(and_(*price_limits)))
+
+    return conditions
+
+
+async def list_products(
+    session: AsyncSession, filters: ProductQuery
+) -> Sequence[Product]:
     query = (
-        select(Product).options(*WITH_DETAILS).order_by(Product.id.desc()).limit(limit)
+        select(Product)
+        .where(*matching(filters))
+        .order_by(*SORT_ORDERS[filters.sort])
+        .limit(filters.limit)
+        .options(*WITH_DETAILS)
     )
     return (await session.scalars(query)).all()
 

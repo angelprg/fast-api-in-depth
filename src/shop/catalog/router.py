@@ -9,6 +9,7 @@ from shop.catalog.schemas import (
     CategoryCreate,
     CategoryRead,
     ProductCreate,
+    ProductQuery,
     ProductRead,
     ProductUpdate,
     VariantCreate,
@@ -48,10 +49,9 @@ async def create_product(data: ProductCreate, session: SessionDep) -> ProductRea
 
 @router.get("")
 async def list_products(
-    session: SessionDep,
-    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    session: SessionDep, filters: Annotated[ProductQuery, Query()]
 ) -> list[ProductRead]:
-    products = await service.list_products(session, limit)
+    products = await service.list_products(session, filters)
     return [ProductRead.model_validate(product) for product in products]
 
 

@@ -70,7 +70,7 @@ git switch main && git pull
 
 ## Architecture
 
-The project is an installable Python package named `shop`, in `src/shop`. Uvicorn, a web server, passes each request to a FastAPI application. Docker Compose can start the API together with PostgreSQL. Products can be created, listed, read, changed and deleted, and belong to a category. Each product has variants, such as sizes, with a SKU and a price.
+The project is an installable Python package named `shop`, in `src/shop`. Uvicorn, a web server, passes each request to a FastAPI application. Docker Compose can start the API together with PostgreSQL. Products can be created, listed, read, changed and deleted, and belong to a category. Each product has variants, such as sizes, with a SKU and a price. The product list can be filtered by category and price, and sorted.
 
 | Path | Purpose |
 |---|---|
@@ -220,6 +220,7 @@ GitHub Actions runs the same checks and the tests on every pull request, and sta
 | [19: Product variants](https://github.com/angelprg/fast-api-in-depth/pull/19) | `19-product-variants` | Ownership with cascades, exact prices, and check constraints |
 | [20: The N+1 problem](https://github.com/angelprg/fast-api-in-depth/pull/20) | `20-n-plus-one-problem` | **Problem:** a listing that sends more queries the longer it gets |
 | [21: Loading strategies](https://github.com/angelprg/fast-api-in-depth/pull/21) | `21-loading-strategies` | `joinedload`, `selectinload`, and making lazy loading an error |
+| [22: Filtering and sorting](https://github.com/angelprg/fast-api-in-depth/pull/22) | `22-filtering-and-sorting` | Composable queries, query parameter models, and safe sorting |
 
 ## License
 

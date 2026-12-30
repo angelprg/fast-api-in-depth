@@ -1,7 +1,8 @@
 """The shapes of catalog data that enter and leave the API."""
 
 from datetime import datetime
-from typing import Annotated, Literal
+from enum import StrEnum
+from typing import Annotated, Literal, Self
 from uuid import UUID
 
 from pydantic import (
@@ -10,6 +11,7 @@ from pydantic import (
     Field,
     StringConstraints,
     field_validator,
+    model_validator,
 )
 
 # `type` creates a named type alias (Python 3.12). `Annotated` keeps `str` as the type
@@ -110,3 +112,35 @@ class ProductRead(BaseModel):
     category: CategoryRead | None
     variants: list[VariantRead]
     created_at: datetime
+
+
+class ProductSort(StrEnum):
+    """The members are strings, so they can be compared with and sent as text."""
+
+    NEWEST = "newest"
+    OLDEST = "oldest"
+    NAME = "name"
+
+
+class ProductQuery(BaseModel):
+    """The query parameters of the product listing."""
+
+    # A misspelled filter would otherwise be ignored, and return far too much.
+    model_config = ConfigDict(extra="forbid")
+
+    category: Slug | None = None
+    min_price: Annotated[int, Field(ge=0)] | None = None
+    max_price: Annotated[int, Field(ge=0)] | None = None
+    sort: ProductSort = ProductSort.NEWEST
+    limit: Annotated[int, Field(ge=1, le=100)] = 20
+
+    # Runs after all fields were checked, so it can compare them with each other.
+    @model_validator(mode="after")
+    def prices_are_in_order(self) -> Self:
+        if (
+            self.min_price is not None
+            and self.max_price is not None
+            and self.min_price > self.max_price
+        ):
+            raise ValueError("min_price must not be greater than max_price")
+        return self
