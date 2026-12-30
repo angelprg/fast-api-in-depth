@@ -310,6 +310,7 @@ Then use the "Authorize" button on the same page. The user name is the email add
 | [37: The inventory module](https://github.com/angelprg/fast-api-in-depth/pull/37) | `37-inventory-stock` | A second business module, its public interface, and why stock is not a column of the catalog |
 | [38: The cart](https://github.com/angelprg/fast-api-in-depth/pull/38) | `38-cart` | Upserts with `ON CONFLICT`, composite keys, and combining modules without extra queries |
 | [39: Placing an order](https://github.com/angelprg/fast-api-in-depth/pull/39) | `39-place-order` | One transaction across several modules, copies on purpose, and who owns an order |
+| [40: The life of an order](https://github.com/angelprg/fast-api-in-depth/pull/40) | `40-order-lifecycle` | A small state machine, and what each change does to the stock |
 
 ## License
 
