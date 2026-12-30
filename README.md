@@ -119,7 +119,11 @@ Open <http://127.0.0.1:8000/docs> for the interactive documentation, or call the
 curl http://127.0.0.1:8000/health
 ```
 
-Run the tests:
+Run the tests. They need the database, and use one of their own named `shop_test`:
+
+```bash
+docker compose up --detach --wait db
+```
 
 ```bash
 uv run pytest
