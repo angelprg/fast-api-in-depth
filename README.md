@@ -356,6 +356,7 @@ Then use the "Authorize" button on the same page. The user name is the email add
 | Pull request | Branch | What it teaches |
 |---|---|---|
 | [56: Value objects](https://github.com/angelprg/fast-api-in-depth/pull/56) | `56-value-objects` | `Money` and `Quantity` instead of `int`, in Python and in the database |
+| [57: Aggregates](https://github.com/angelprg/fast-api-in-depth/pull/57) | `57-aggregates` | Moving rules from functions into the objects they protect |
 
 ## License
 
