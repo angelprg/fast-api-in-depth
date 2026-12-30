@@ -228,6 +228,7 @@ GitHub Actions runs the same checks and the tests on every pull request, and sta
 | [25: Indexes](https://github.com/angelprg/fast-api-in-depth/pull/25) | `25-indexes` | B-tree and composite indexes, what they cost, and why one was ignored |
 | [26: Cursor pagination](https://github.com/angelprg/fast-api-in-depth/pull/26) | `26-cursor-pagination` | Pages that stay fast and stable, row comparison, and generic functions |
 | [27: Search with `ILIKE`](https://github.com/angelprg/fast-api-in-depth/pull/27) | `27-search-with-ilike` | **Problem:** pattern search reads the whole table and does not understand words |
+| [28: Full-text search](https://github.com/angelprg/fast-api-in-depth/pull/28) | `28-full-text-search` | `tsvector`, ranking, GIN indexes and generated columns |
 
 ## License
 
