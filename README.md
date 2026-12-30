@@ -419,6 +419,12 @@ Then use the "Authorize" button on the same page. The user name is the email add
 | [66: The transactional outbox](https://github.com/angelprg/fast-api-in-depth/pull/66) | `66-transactional-outbox` | Order and event in one transaction, a relay, and `SKIP LOCKED` |
 | [67: Scheduled jobs](https://github.com/angelprg/fast-api-in-depth/pull/67) | `67-scheduled-jobs` | Cron, a partial index, and orders that expire while the store confirms them |
 
+### 10. Files and real time
+
+| Pull request | Branch | What it teaches |
+|---|---|---|
+| [68: Image uploads](https://github.com/angelprg/fast-api-in-depth/pull/68) | `68-image-uploads` | `UploadFile`, object storage, and why the body is read before the token is checked |
+
 ## License
 
 [MIT](LICENSE)
