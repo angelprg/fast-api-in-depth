@@ -8,11 +8,33 @@ from typing import Annotated, ClassVar
 from fastapi import Depends, Request
 from sqlalchemy import DateTime, Dialect, Integer, MetaData, TypeDecorator
 from sqlalchemy.exc import DBAPIError, IntegrityError
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
 from sqlalchemy.orm import DeclarativeBase, MappedAsDataclass
 
+from shop.config import Settings
 from shop.errors import BusyError, ShopError
 from shop.values import Money, Quantity
+
+
+def create_engine(settings: Settings) -> AsyncEngine:
+    """Each process has one engine, and with it a connection pool of its own."""
+    return create_async_engine(
+        str(settings.database_url),
+        pool_size=settings.database_pool_size,
+        max_overflow=settings.database_max_overflow,
+        pool_timeout=settings.database_pool_timeout.total_seconds(),
+    )
+
+
+def create_sessions(engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:
+    # By default, objects forget their values on commit and load them again when used.
+    # That hidden query does not work in async code, so it is turned off.
+    return async_sessionmaker(engine, expire_on_commit=False)
 
 
 class MoneyColumn(TypeDecorator[Money]):
