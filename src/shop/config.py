@@ -51,10 +51,12 @@ class Settings(BaseSettings):
     database_url: PostgresDsn = PostgresDsn(
         "postgresql+asyncpg://shop:shop@127.0.0.1:5432/shop"
     )
-    # Connections that stay open, and how many more there may be at busy times. This is
-    # for each process, and PostgreSQL allows 100 in total by default.
-    database_pool_size: Annotated[int, Field(ge=1)] = 5
-    database_max_overflow: Annotated[int, Field(ge=0)] = 10
+    # Connections that stay open once they were needed, for each process. PostgreSQL
+    # allows 100 in total by default.
+    database_pool_size: Annotated[int, Field(ge=1)] = 15
+    # How many more there may be at busy times. These are closed after each use, and a
+    # new connection costs more than most of our queries.
+    database_max_overflow: Annotated[int, Field(ge=0)] = 0
     # How long a request waits for a free connection.
     database_pool_timeout: timedelta = timedelta(seconds=5)
     # The number at the end selects one of the separate databases inside Redis.
