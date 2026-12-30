@@ -9,3 +9,6 @@ dist/
 .mypy_cache/
 .ruff_cache/
 .pytest_cache/
+
+# Local settings, which may contain secrets
+.env
