@@ -9,7 +9,7 @@ from shop.cart.public import cart_contents, empty_cart
 from shop.catalog.public import find_variants
 from shop.inventory.public import release_stock, reserve_stock, take_stock
 from shop.orders.errors import OrderNotFoundError, TooManyOpenOrdersError
-from shop.orders.models import Order, OrderLine
+from shop.orders.models import Order, OrderLine, OrderStatus
 from shop.orders.unit_of_work import UnitOfWork
 from shop.values import Money, Quantity
 
@@ -77,6 +77,11 @@ async def get_own_order(uow: UnitOfWork, order_id: UUID, user_id: UUID) -> Order
     if order.user_id != user_id:
         raise OrderNotFoundError(order_id)
     return order
+
+
+async def get_status(session: AsyncSession, order_id: UUID) -> OrderStatus:
+    query = select(Order.status).where(Order.id == order_id)
+    return (await session.scalars(query)).one()
 
 
 async def confirm_order(uow: UnitOfWork, order_id: UUID) -> Order:
