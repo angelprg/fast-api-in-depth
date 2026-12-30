@@ -171,7 +171,7 @@ flowchart LR
 | `load_tests/` | Simulated customers, for measurements with Locust |
 | `tests/` | The test suite, run with pytest |
 | `.github/workflows/ci.yml` | The checks GitHub runs on every pull request |
-| `Dockerfile` | Builds the image that runs all of our processes |
+| `Dockerfile` | Builds the image that runs all of our processes, in two stages and without root |
 | `compose.yaml` | Starts the API, the worker, the relay, the scheduler, PostgreSQL, Redis, the storage and a mail server together |
 | `compose.monitoring.yaml`, `monitoring/` | An optional monitoring system with a dashboard |
 | `compose.replica.yaml`, `replica/` | An optional second database server that follows the first one |
@@ -257,7 +257,13 @@ This needs only Docker, not uv. Build the image, start PostgreSQL, Redis, the st
 docker compose up --build --detach --wait
 ```
 
-The API answers on <http://127.0.0.1:8000>. Stop everything, and keep the data:
+The API answers on <http://127.0.0.1:8000>. The code is part of the image. To build it again after each change, leave this running:
+
+```bash
+docker compose watch
+```
+
+Stop everything, and keep the data:
 
 ```bash
 docker compose down

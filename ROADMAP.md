@@ -160,4 +160,4 @@ How to read the tables:
 | 82 | `82-graceful-shutdown` | Signals and finishing work in progress | API, worker, scheduler and open streams stop cleanly | 71, 81 |
 | 83 | `83-migration-locks` | **Problem:** a migration blocks live traffic | Test in which a schema change queues every query | 16 |
 | 84 | `84-zero-downtime-migrations` | Expand and contract, lock timeouts, concurrent indexes | The same change made without blocking | 83 |
-| 85 | `85-production-image` | Multi-stage builds and running as a non-root user | Small final image for all three processes | 82 |
+| 85 | `85-production-image` | Multi-stage builds and running as a non-root user | One image for all processes, with nothing in it that they do not need | 82 |
