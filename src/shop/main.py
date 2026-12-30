@@ -34,7 +34,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # shutdown.
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        engine = create_async_engine(str(config.database_url))
+        engine = create_async_engine(
+            str(config.database_url),
+            pool_size=config.database_pool_size,
+            max_overflow=config.database_max_overflow,
+            pool_timeout=config.database_pool_timeout.total_seconds(),
+        )
         # By default, objects forget their values on commit and load them again when
         # used. That hidden query does not work in async code, so it is turned off.
         app.state.sessions = async_sessionmaker(engine, expire_on_commit=False)

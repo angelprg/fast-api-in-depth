@@ -23,6 +23,12 @@ class Settings(BaseSettings):
     database_url: PostgresDsn = PostgresDsn(
         "postgresql+asyncpg://shop:shop@127.0.0.1:5432/shop"
     )
+    # Connections that stay open, and how many more there may be at busy times. This is
+    # for each process, and PostgreSQL allows 100 in total by default.
+    database_pool_size: Annotated[int, Field(ge=1)] = 5
+    database_max_overflow: Annotated[int, Field(ge=0)] = 10
+    # How long a request waits for a free connection.
+    database_pool_timeout: timedelta = timedelta(seconds=5)
     # The number at the end selects one of the separate databases inside Redis.
     redis_url: RedisDsn = RedisDsn("redis://127.0.0.1:6379/0")
     # The mail server. The default is the test server in compose.yaml.
