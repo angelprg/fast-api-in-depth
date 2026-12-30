@@ -16,7 +16,9 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "httpx2>=2.18.4",
     "mypy>=2.5.0",
+    "pytest>=9.2.0",
     "ruff>=0.17.8",
 ]
 
@@ -32,5 +34,12 @@ extend-select = [
 ]
 
 [tool.mypy]
-files = ["src"]
+files = ["src", "tests"]
 strict = true
+
+[tool.pytest]
+testpaths = ["tests"]
+# Turns typos in markers or settings, and `xfail` tests that pass, into errors.
+strict = true
+# A deprecation warning is the first sign that an upgrade will break something.
+filterwarnings = ["error"]
