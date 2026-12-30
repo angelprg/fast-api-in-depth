@@ -462,6 +462,7 @@ Then use the "Authorize" button on the same page. The user name is the email add
 | [76: Load test and profile](https://github.com/angelprg/fast-api-in-depth/pull/76) | `76-load-test-and-profile` | Throughput, percentiles and flame graphs, and a connection pool that was not one |
 | [77: Caching](https://github.com/angelprg/fast-api-in-depth/pull/77) | `77-caching` | **Problem:** cached product pages are fast, but do not notice changes |
 | [78: Cache invalidation](https://github.com/angelprg/fast-api-in-depth/pull/78) | `78-cache-invalidation` | Notes after the commit, versions against slow readers, and one load for a whole crowd |
+| [79: Multiple workers](https://github.com/angelprg/fast-api-in-depth/pull/79) | `79-multiple-workers` | Stateless processes, a key that all of them share, and dividing the database connections |
 
 ## License
 
