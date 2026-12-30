@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from shop.catalog.models import ProductVariant
 from shop.inventory.models import StockItem
 from shop.orders import service
+from shop.orders.unit_of_work import UnitOfWork
 
 
 async def test_a_customer_cannot_reserve_the_whole_shop(
@@ -24,7 +25,7 @@ async def test_a_customer_cannot_reserve_the_whole_shop(
 
     # As soon as the store has decided about one, there is room again.
     [oldest] = (await client.get("/orders", headers=customer)).json()[2:]
-    await service.confirm_order(session, oldest["id"])
+    await service.confirm_order(UnitOfWork(session), oldest["id"])
     await session.commit()
 
     assert await order() == 201

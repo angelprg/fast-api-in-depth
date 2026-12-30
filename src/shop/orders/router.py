@@ -1,16 +1,18 @@
 import logging
-from functools import partial
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Header, status
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from shop.config import SettingsDep
 from shop.database import SerializableSessionsDep, SessionDep, run_serializable
 from shop.orders import service
+from shop.orders.dependencies import UnitOfWorkDep
 from shop.orders.errors import MessengerError
 from shop.orders.ports import OrderMessengerDep
 from shop.orders.schemas import OrderRead
+from shop.orders.unit_of_work import UnitOfWork
 from shop.users.dependencies import CurrentUser, StaffOnly
 
 logger = logging.getLogger(__name__)
@@ -32,15 +34,16 @@ async def place_order(
     # Returns the connection that was used to look up the user. Otherwise, each order
     # would need two at the same time.
     await session.commit()
-    order, is_new = await run_serializable(
-        sessions,
-        partial(
-            service.place_order,
-            user_id=user.id,
-            max_open_orders=settings.max_open_orders,
-            idempotency_key=idempotency_key,
-        ),
-    )
+
+    async def place(session: AsyncSession) -> service.PlacedOrder:
+        uow = UnitOfWork(session)
+        placed = await service.place_order(
+            uow, user.id, settings.max_open_orders, idempotency_key
+        )
+        await uow.commit()
+        return placed
+
+    order, is_new = await run_serializable(sessions, place)
     if not is_new:
         return OrderRead.model_validate(order)
     try:
@@ -60,23 +63,23 @@ async def list_orders(user: CurrentUser, session: SessionDep) -> list[OrderRead]
 
 @router.get("/{order_id}")
 async def read_order(
-    order_id: UUID, user: CurrentUser, session: SessionDep
+    order_id: UUID, user: CurrentUser, uow: UnitOfWorkDep
 ) -> OrderRead:
-    order = await service.get_own_order(session, order_id, user.id)
+    order = await service.get_own_order(uow, order_id, user.id)
     return OrderRead.model_validate(order)
 
 
 # The verb is part of the path. `PATCH {"status": "confirmed"}` would look like editing
 # a field, although it moves stock and cannot be undone.
 @router.post("/{order_id}/confirm", dependencies=[StaffOnly])
-async def confirm_order(order_id: UUID, session: SessionDep) -> OrderRead:
-    order = await service.confirm_order(session, order_id)
-    await session.commit()
+async def confirm_order(order_id: UUID, uow: UnitOfWorkDep) -> OrderRead:
+    order = await service.confirm_order(uow, order_id)
+    await uow.commit()
     return OrderRead.model_validate(order)
 
 
 @router.post("/{order_id}/cancel", dependencies=[StaffOnly])
-async def cancel_order(order_id: UUID, session: SessionDep) -> OrderRead:
-    order = await service.cancel_order(session, order_id)
-    await session.commit()
+async def cancel_order(order_id: UUID, uow: UnitOfWorkDep) -> OrderRead:
+    order = await service.cancel_order(uow, order_id)
+    await uow.commit()
     return OrderRead.model_validate(order)
