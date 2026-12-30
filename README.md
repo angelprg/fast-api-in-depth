@@ -468,6 +468,12 @@ Then use the "Authorize" button on the same page. The user name is the email add
 | [79: Multiple workers](https://github.com/angelprg/fast-api-in-depth/pull/79) | `79-multiple-workers` | Stateless processes, a key that all of them share, and dividing the database connections |
 | [80: Read replicas](https://github.com/angelprg/fast-api-in-depth/pull/80) | `80-read-replicas` | Streaming replication, lag, and seeing your own changes |
 
+### 13. Production readiness
+
+| Pull request | Branch | What it teaches |
+|---|---|---|
+| [81: Health checks](https://github.com/angelprg/fast-api-in-depth/pull/81) | `81-health-checks` | Alive or ready: two questions, two reactions, and why the first one must not ask the database |
+
 ## License
 
 [MIT](LICENSE)
