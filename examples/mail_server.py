@@ -1,5 +1,7 @@
-"""A tiny mail server for tests and experiments. It runs in threads, so it answers even while the
-event loop of the test is busy."""
+"""A tiny mail server for tests and experiments.
+
+It runs in threads, so it answers even while the event loop of a test is busy.
+"""
 
 import threading
 import time
