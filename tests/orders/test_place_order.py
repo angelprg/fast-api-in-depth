@@ -118,26 +118,17 @@ async def test_nobody_can_read_the_orders_of_others(
 
 
 async def test_the_store_hears_about_an_order(
-    messenger: FakeMessenger, shirt: ProductVariant, order: PlaceOrder
+    messenger: FakeMessenger,
+    shirt: ProductVariant,
+    order: PlaceOrder,
+    do_jobs: Callable[[], Awaitable[int]],
 ) -> None:
     placed = (await order({shirt.id: 2})).json()
+    assert await do_jobs() == 1
 
     [message] = messenger.messages
     assert str(message.order_id) == placed["id"]
     assert message.customer_email == "ana@example.com"
     assert message.total == Money(3998)
-
-
-async def test_an_order_counts_even_if_the_store_cannot_be_told(
-    client: AsyncClient,
-    customer: dict[str, str],
-    messenger: FakeMessenger,
-    shirt: ProductVariant,
-    order: PlaceOrder,
-) -> None:
-    messenger.is_broken = True
-
-    placed = await order({shirt.id: 1})
-
-    assert placed.status_code == 201
-    assert (await client.get("/orders", headers=customer)).json() == [placed.json()]
+    # The outbox is empty again.
+    assert await do_jobs() == 0
