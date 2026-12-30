@@ -1,6 +1,12 @@
 from uuid import UUID
 
-from shop.errors import ConflictError, NotFoundError, ShopError
+from shop.errors import (
+    ConflictError,
+    NotFoundError,
+    PreconditionFailedError,
+    PreconditionRequiredError,
+    ShopError,
+)
 
 
 class ProductNotFoundError(NotFoundError):
@@ -38,3 +44,13 @@ class UnknownCategoryError(ShopError):
 class CategoryInUseError(ConflictError):
     def __init__(self) -> None:
         super().__init__("The category still has products.")
+
+
+class VersionRequiredError(PreconditionRequiredError):
+    def __init__(self) -> None:
+        super().__init__("Send the ETag of the product you have seen as If-Match.")
+
+
+class ProductChangedError(PreconditionFailedError):
+    def __init__(self) -> None:
+        super().__init__("The product was changed since you loaded it. Load it again.")

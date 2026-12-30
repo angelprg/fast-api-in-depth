@@ -1,10 +1,10 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, Query, Response, status
 
 from shop.catalog import service
-from shop.catalog.dependencies import ExistingProduct
+from shop.catalog.dependencies import ExistingProduct, UnchangedProduct, etag
 from shop.catalog.schemas import (
     CategoryCreate,
     CategoryRead,
@@ -47,9 +47,12 @@ async def delete_category(category_id: UUID, session: SessionDep) -> None:
 
 
 @router.post("", status_code=status.HTTP_201_CREATED, dependencies=[StaffOnly])
-async def create_product(data: ProductCreate, session: SessionDep) -> ProductRead:
+async def create_product(
+    data: ProductCreate, session: SessionDep, response: Response
+) -> ProductRead:
     product = await service.create_product(session, data)
     await session.commit()
+    response.headers["ETag"] = etag(product)
     return ProductRead.model_validate(product)
 
 
@@ -77,16 +80,21 @@ async def search_products(
 
 
 @router.get("/{product_id}")
-async def read_product(product: ExistingProduct) -> ProductRead:
+async def read_product(product: ExistingProduct, response: Response) -> ProductRead:
+    response.headers["ETag"] = etag(product)
     return ProductRead.model_validate(product)
 
 
 @router.patch("/{product_id}", dependencies=[StaffOnly])
 async def update_product(
-    product: ExistingProduct, data: ProductUpdate, session: SessionDep
+    product: UnchangedProduct,
+    data: ProductUpdate,
+    session: SessionDep,
+    response: Response,
 ) -> ProductRead:
     await service.update_product(session, product, data)
     await session.commit()
+    response.headers["ETag"] = etag(product)
     return ProductRead.model_validate(product)
 
 

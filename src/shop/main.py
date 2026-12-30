@@ -66,7 +66,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         CORSMiddleware,
         allow_origins=config.cors_origins,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-        allow_headers=["Authorization", "Content-Type"],
+        allow_headers=["Authorization", "Content-Type", "If-Match"],
+        # Scripts can only read a few headers of an answer, unless we name others.
+        expose_headers=["ETag"],
         # Browsers send no cookies along. Our tokens travel in a header instead.
         allow_credentials=False,
     )

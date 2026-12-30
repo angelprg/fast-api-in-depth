@@ -48,7 +48,9 @@ async def test_an_update_changes_only_the_fields_that_were_sent(
     product = await create(client)
     url = f"/products/{product['id']}"
 
-    response = await client.patch(url, json={"name": "Dark red shirt"})
+    response = await client.patch(
+        url, json={"name": "Dark red shirt"}, headers={"If-Match": '"1"'}
+    )
 
     assert response.json() == product | {"name": "Dark red shirt"}
     assert (await client.get(url)).json() == response.json()
@@ -57,7 +59,9 @@ async def test_an_update_changes_only_the_fields_that_were_sent(
 async def test_an_update_cannot_set_a_field_to_null(client: AsyncClient) -> None:
     product = await create(client)
 
-    response = await client.patch(f"/products/{product['id']}", json={"name": None})
+    response = await client.patch(
+        f"/products/{product['id']}", json={"name": None}, headers={"If-Match": '"1"'}
+    )
 
     assert response.status_code == 422
 
@@ -94,7 +98,9 @@ async def test_a_slug_can_only_be_used_once(client: AsyncClient) -> None:
     other = await create(client, slug="free")
 
     created = await client.post("/products", json=RED_SHIRT | {"slug": "taken"})
-    updated = await client.patch(f"/products/{other['id']}", json={"slug": "taken"})
+    updated = await client.patch(
+        f"/products/{other['id']}", json={"slug": "taken"}, headers={"If-Match": '"1"'}
+    )
 
     assert created.status_code == updated.status_code == 409
     assert "taken" in created.json()["detail"]
