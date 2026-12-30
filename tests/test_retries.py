@@ -44,7 +44,7 @@ async def fail(broker: AsyncBroker, attempt: int, **labels: object) -> None:
     result = TaskiqResult[None](
         is_err=True, return_value=None, execution_time=0, error=error
     )
-    [_, retries] = broker.middlewares
+    retries = broker.middlewares[-1]
     assert isinstance(retries, Retries)
     await retries.on_error(message, result, error)
 
