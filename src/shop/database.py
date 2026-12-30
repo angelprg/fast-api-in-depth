@@ -21,13 +21,15 @@ from shop.errors import BusyError, ShopError
 from shop.values import Money, Quantity
 
 
-def create_engine(settings: Settings) -> AsyncEngine:
+def create_engine(settings: Settings, process: str) -> AsyncEngine:
     """Each process has one engine, and with it a connection pool of its own."""
     return create_async_engine(
         str(settings.database_url),
         pool_size=settings.database_pool_size,
         max_overflow=settings.database_max_overflow,
         pool_timeout=settings.database_pool_timeout.total_seconds(),
+        # PostgreSQL shows this name in the list of its connections.
+        connect_args={"server_settings": {"application_name": f"shop {process}"}},
     )
 
 

@@ -146,7 +146,7 @@ def create_broker(settings: Settings | None = None) -> AsyncBroker:
         configure_logging(config)
         start_telemetry(config, "worker")
         state.settings = config
-        state.engine = create_engine(config)
+        state.engine = create_engine(config, "worker")
         trace_queries(state.engine)
         state.sessions = create_sessions(state.engine)
         state.messenger = EmailMessenger(config, state.sessions)
