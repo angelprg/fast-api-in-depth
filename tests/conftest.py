@@ -78,7 +78,7 @@ async def engine(test_database_url: URL) -> AsyncIterator[AsyncEngine]:
     await admin.dispose()
 
     engine = create_async_engine(test_database_url)
-    async with engine.begin() as connection:
+    async with engine.connect() as connection:
         await connection.run_sync(upgrade_to_latest)
     yield engine
     await engine.dispose()

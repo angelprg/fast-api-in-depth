@@ -6,6 +6,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from alembic.script import ScriptDirectory
+from conftest import alembic_config, upgrade_to_latest
 from fastapi import FastAPI
 from httpx2 import AsyncClient
 from sqlalchemy import URL, text
@@ -47,7 +48,6 @@ def new_migration(
     command.downgrade(config, str(latest))
 
 
-@pytest.mark.xfail(raises=TimeoutError, reason="Everybody queues up. See step 84.")
 async def test_visitors_are_served_while_a_migration_waits(
     app: FastAPI, client: AsyncClient, engine: AsyncEngine, new_migration: Config
 ) -> None:
@@ -66,3 +66,37 @@ async def test_visitors_are_served_while_a_migration_waits(
             await migration
 
     assert response.status_code == 200
+
+
+async def test_old_and_new_code_can_run_during_the_rename(engine: AsyncEngine) -> None:
+    insert = (
+        "INSERT INTO product_variants (id, product_id, sku, {column}, price_minor)"
+        " VALUES (gen_random_uuid(), :product_id, :sku, 'Size M', 1999)"
+    )
+    async with engine.connect() as connection:
+        await connection.run_sync(
+            lambda each: command.downgrade(alembic_config(each), "0021")
+        )
+        async with connection.begin() as transaction:
+            product_id = await connection.scalar(
+                text(
+                    "INSERT INTO products (id, name, slug, description, version)"
+                    " VALUES (gen_random_uuid(), 'Shirt', 'shirt', '', 1) RETURNING id"
+                )
+            )
+            for sku, column in {"FROM-OLD": "name", "FROM-NEW": "label"}.items():
+                parameters = {"product_id": product_id, "sku": sku}
+                await connection.execute(text(insert.format(column=column)), parameters)
+            # Somebody still uses the old name for a change.
+            await connection.execute(
+                text("UPDATE product_variants SET name = 'M' WHERE sku = 'FROM-NEW'")
+            )
+            rows = await connection.execute(
+                text("SELECT sku, name, label FROM product_variants ORDER BY sku")
+            )
+            assert [tuple(row) for row in rows] == [
+                ("FROM-NEW", "M", "M"),
+                ("FROM-OLD", "Size M", "Size M"),
+            ]
+            await transaction.rollback()
+        await connection.run_sync(upgrade_to_latest)

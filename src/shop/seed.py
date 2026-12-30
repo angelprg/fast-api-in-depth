@@ -45,7 +45,7 @@ STATEMENTS = [
     """,
     # Two variants each, from 5 to 205 euros.
     """
-    INSERT INTO product_variants (id, product_id, sku, name, price_minor)
+    INSERT INTO product_variants (id, product_id, sku, label, price_minor)
     SELECT uuidv7(), id, upper(slug) || '-' || size, 'Size ' || size,
            500 + floor(random() * 20000)::int
     FROM products CROSS JOIN (VALUES ('S'), ('M')) AS sizes (size)
