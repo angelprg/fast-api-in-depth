@@ -10,6 +10,7 @@ dependencies = [
     "alembic>=1.20.1",
     "asyncpg>=0.32.0",
     "fastapi>=0.170.4",
+    "httpx2>=2.18.4",
     "pwdlib[argon2]>=0.4.2",
     "pydantic-settings>=2.16.4",
     "pydantic[email]>=2.14.4",
@@ -29,7 +30,6 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
-    "httpx2>=2.18.4",
     "import-linter>=2.18",
     "locust>=2.49.0",
     "mypy>=2.5.0",
