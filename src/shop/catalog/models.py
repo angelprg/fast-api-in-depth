@@ -99,6 +99,8 @@ class ProductVariant(Base):
         ForeignKey("products.id", ondelete="CASCADE"), init=False
     )
     sku: Mapped[str] = mapped_column(unique=True)
-    name: Mapped[str]
+    # Only the column has another name. In SQL, `name` was too easy to confuse with the
+    # one of the product.
+    name: Mapped[str] = mapped_column("label")
     # In cents. Whole numbers add up exactly, which `float` does not.
     price_minor: Mapped[int]
