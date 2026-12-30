@@ -4,3 +4,7 @@
 __pycache__/
 dist/
 .DS_Store
+
+# Tool caches
+.mypy_cache/
+.ruff_cache/
