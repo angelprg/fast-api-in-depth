@@ -48,7 +48,7 @@ The project is an installable Python package named `shop`, in `src/shop`. It has
 | Path | Purpose |
 |---|---|
 | `src/shop/` | The application package |
-| `pyproject.toml` | Project metadata, dependencies and build settings |
+| `pyproject.toml` | Project metadata, dependencies, and build and tool settings |
 | `uv.lock` | The exact version of every dependency |
 | `.python-version` | The Python version uv uses for this project |
 
@@ -74,6 +74,26 @@ Check that the package can be imported:
 
 ```bash
 uv run python -c "import shop; print(shop.__doc__)"
+```
+
+### Checking the code
+
+Find likely bugs and outdated syntax:
+
+```bash
+uv run ruff check
+```
+
+Format the code:
+
+```bash
+uv run ruff format
+```
+
+Check the types:
+
+```bash
+uv run mypy
 ```
 
 ## Tutorial index
