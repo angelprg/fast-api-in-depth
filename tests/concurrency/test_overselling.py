@@ -10,6 +10,7 @@ from shop.catalog.models import ProductVariant
 from shop.inventory.models import StockItem
 from shop.inventory.public import reserve_stock
 from shop.orders import service
+from shop.orders.unit_of_work import UnitOfWork
 from shop.users.dependencies import require_staff
 
 
@@ -48,7 +49,7 @@ async def test_an_order_cannot_be_confirmed_and_cancelled(
     await client.post("/cart/items", json=item, headers=customer)
     order_id = (await client.post("/orders", headers=customer)).json()["id"]
 
-    await service.confirm_order(session, UUID(order_id))
+    await service.confirm_order(UnitOfWork(session), UUID(order_id))
     cancel = asyncio.create_task(client.post(f"/orders/{order_id}/cancel"))
     await until_somebody_waits_for_a_lock(engine)
     await session.commit()

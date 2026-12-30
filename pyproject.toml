@@ -118,13 +118,22 @@ allowed_importers = ["shop.catalog", "shop.models"]
 [[tool.importlinter.contracts]]
 name = "Tables and business code of the inventory are private"
 type = "protected"
-protected_modules = ["shop.inventory.models", "shop.inventory.service"]
+protected_modules = [
+    "shop.inventory.models",
+    "shop.inventory.repository",
+    "shop.inventory.service",
+]
 allowed_importers = ["shop.inventory", "shop.models"]
 
 [[tool.importlinter.contracts]]
 name = "Tables and business code of the orders are private"
 type = "protected"
-protected_modules = ["shop.orders.models", "shop.orders.service"]
+protected_modules = [
+    "shop.orders.models",
+    "shop.orders.repository",
+    "shop.orders.service",
+    "shop.orders.unit_of_work",
+]
 allowed_importers = ["shop.orders", "shop.models"]
 
 [[tool.importlinter.contracts]]
@@ -148,8 +157,11 @@ source_modules = [
     "shop.catalog.public",
     "shop.catalog.service",
     "shop.inventory.public",
+    "shop.inventory.repository",
     "shop.inventory.service",
+    "shop.orders.repository",
     "shop.orders.service",
+    "shop.orders.unit_of_work",
     "shop.users.service",
     "shop.users.sessions",
 ]

@@ -9,6 +9,7 @@ from concurrency.waiting import until_somebody_waits_for_a_lock
 from shop.catalog.models import ProductVariant
 from shop.inventory.models import StockItem
 from shop.orders import service
+from shop.orders.unit_of_work import UnitOfWork
 
 # The default of the setting `max_open_orders`.
 LIMIT = 3
@@ -33,7 +34,7 @@ async def test_two_simultaneous_orders_respect_the_limit(
     await client.post("/cart/items", json=item, headers=customer)
     user = (await client.get("/users/me", headers=customer)).json()
     async with app.state.serializable_sessions() as first:
-        await service.place_order(first, UUID(user["id"]), LIMIT)
+        await service.place_order(UnitOfWork(first), UUID(user["id"]), LIMIT)
         second = asyncio.create_task(client.post("/orders", headers=customer))
         await until_somebody_waits_for_a_lock(engine)
         await first.commit()

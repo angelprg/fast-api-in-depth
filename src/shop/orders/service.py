@@ -2,31 +2,18 @@ from collections.abc import Sequence
 from typing import NamedTuple
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from shop.cart.public import cart_contents, empty_cart
 from shop.catalog.public import find_variants
 from shop.inventory.public import release_stock, reserve_stock, take_stock
-from shop.orders.errors import (
-    OrderNotFoundError,
-    TooManyOpenOrdersError,
-)
-from shop.orders.models import Order, OrderLine, OrderStatus
+from shop.orders.errors import OrderNotFoundError, TooManyOpenOrdersError
+from shop.orders.models import Order, OrderLine
 from shop.orders.ports import MessageLine, OrderMessage
+from shop.orders.unit_of_work import UnitOfWork
 from shop.values import Money, Quantity
-
-
-async def check_open_orders(session: AsyncSession, user_id: UUID, limit: int) -> None:
-    """Only reliable in a serializable transaction, since others may add orders."""
-    query = (
-        select(func.count())
-        .select_from(Order)
-        .where(Order.user_id == user_id, Order.status == OrderStatus.PENDING)
-    )
-    if (await session.scalar(query) or 0) >= limit:
-        raise TooManyOpenOrdersError(limit)
 
 
 class PlacedOrder(NamedTuple):
@@ -36,26 +23,30 @@ class PlacedOrder(NamedTuple):
 
 
 async def place_order(
-    session: AsyncSession,
+    uow: UnitOfWork,
     user_id: UUID,
     max_open_orders: int,
     idempotency_key: str | None = None,
 ) -> PlacedOrder:
     """Turn the cart into an order. All of it succeeds, or nothing happens.
 
-    Every step uses the same session, and so the same transaction. If one of them
-    fails, nobody commits, and PostgreSQL discards the others.
+    Every step belongs to the same unit of work. If one of them fails, nobody commits,
+    and PostgreSQL discards the others.
+
+    The limit is only reliable in a serializable transaction, since the customer may be
+    placing another order at this moment.
     """
     if idempotency_key is not None:
-        earlier = await find_by_key(session, user_id, idempotency_key)
+        earlier = await uow.orders.find_by_key(user_id, idempotency_key)
         if earlier is not None:
             return PlacedOrder(earlier, is_new=False)
-    await check_open_orders(session, user_id, max_open_orders)
-    quantities = await cart_contents(session, user_id)
+    if await uow.orders.count_open(user_id) >= max_open_orders:
+        raise TooManyOpenOrdersError(max_open_orders)
+    quantities = await cart_contents(uow.session, user_id)
     # First, because from here on nobody can delete the variants: the changed stock
     # rows are locked until the commit.
-    await reserve_stock(session, quantities)
-    variants = await find_variants(session, quantities)
+    await reserve_stock(uow.session, quantities)
+    variants = await find_variants(uow.session, quantities)
     order = Order.place(
         user_id=user_id,
         idempotency_key=idempotency_key,
@@ -70,22 +61,9 @@ async def place_order(
             for variant_id, quantity in quantities.items()
         ],
     )
-    session.add(order)
-    await empty_cart(session, user_id)
-    await session.flush()
-    # `created_at` was filled in by the database.
-    await session.refresh(order, ["created_at"])
+    await uow.orders.add(order)
+    await empty_cart(uow.session, user_id)
     return PlacedOrder(order, is_new=True)
-
-
-async def find_by_key(session: AsyncSession, user_id: UUID, key: str) -> Order | None:
-    query = (
-        select(Order)
-        .where(Order.user_id == user_id, Order.idempotency_key == key)
-        .options(selectinload(Order.lines))
-    )
-    order: Order | None = await session.scalar(query)
-    return order
 
 
 async def list_orders(session: AsyncSession, user_id: UUID) -> Sequence[Order]:
@@ -100,19 +78,8 @@ async def list_orders(session: AsyncSession, user_id: UUID) -> Sequence[Order]:
     return (await session.scalars(query)).all()
 
 
-async def get_order(
-    session: AsyncSession, order_id: UUID, *, lock: bool = False
-) -> Order:
-    order = await session.get(
-        Order, order_id, options=[selectinload(Order.lines)], with_for_update=lock
-    )
-    if order is None:
-        raise OrderNotFoundError(order_id)
-    return order
-
-
-async def get_own_order(session: AsyncSession, order_id: UUID, user_id: UUID) -> Order:
-    order = await get_order(session, order_id)
+async def get_own_order(uow: UnitOfWork, order_id: UUID, user_id: UUID) -> Order:
+    order = await uow.orders.get(order_id)
     # The same answer for "does not exist" and "is not yours". A different one would
     # confirm that the order exists.
     if order.user_id != user_id:
@@ -132,17 +99,17 @@ def order_message(order: Order, customer_email: str) -> OrderMessage:
     )
 
 
-async def confirm_order(session: AsyncSession, order_id: UUID) -> Order:
+async def confirm_order(uow: UnitOfWork, order_id: UUID) -> Order:
     """The store accepts the order, and its pieces leave the warehouse."""
-    order = await get_order(session, order_id, lock=True)
+    order = await uow.orders.get(order_id, lock=True)
     order.confirm()
-    await take_stock(session, order.quantities)
+    await take_stock(uow.session, order.quantities)
     return order
 
 
-async def cancel_order(session: AsyncSession, order_id: UUID) -> Order:
+async def cancel_order(uow: UnitOfWork, order_id: UUID) -> Order:
     """The store rejects the order, and others can buy its pieces."""
-    order = await get_order(session, order_id, lock=True)
+    order = await uow.orders.get(order_id, lock=True)
     order.cancel()
-    await release_stock(session, order.quantities)
+    await release_stock(uow.session, order.quantities)
     return order
