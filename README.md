@@ -256,6 +256,7 @@ Then use the "Authorize" button on the same page. The user name is the email add
 | [30: Module boundaries](https://github.com/angelprg/fast-api-in-depth/pull/30) | `30-module-boundaries` | A modular monolith, public interfaces, and import rules checked in CI |
 | [31: JWT authentication](https://github.com/angelprg/fast-api-in-depth/pull/31) | `31-jwt-authentication` | Signed tokens, the OAuth2 password flow, and a current-user dependency |
 | [32: Refresh token rotation](https://github.com/angelprg/fast-api-in-depth/pull/32) | `32-refresh-token-rotation` | Long sessions that can be revoked, detecting stolen tokens, and a first row lock |
+| [33: Roles and permissions](https://github.com/angelprg/fast-api-in-depth/pull/33) | `33-roles-and-permissions` | Authorization as a dependency, 401 against 403, and a test that finds unprotected endpoints |
 
 ## License
 
