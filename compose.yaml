@@ -1,0 +1,40 @@
+services:
+  api:
+    build: .
+    ports:
+      # Only this machine can connect. Without 127.0.0.1, Docker opens the port to the
+      # whole network.
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./src
+          target: /app/src
+        - action: rebuild
+          path: uv.lock
+
+  db:
+    image: postgres:18.7
+    environment:
+      # Good enough on a laptop, where only this machine can connect.
+      POSTGRES_USER: shop
+      POSTGRES_PASSWORD: shop
+      POSTGRES_DB: shop
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      # Since version 18, the image keeps its data in a subfolder of this path.
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      # On first start, a temporary server prepares the database and listens only on a
+      # local socket. Asking over TCP avoids mistaking it for the real one.
+      test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=shop"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  db-data:
