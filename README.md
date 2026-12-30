@@ -70,7 +70,7 @@ git switch main && git pull
 
 ## Architecture
 
-The project is an installable Python package named `shop`, in `src/shop`. Uvicorn, a web server, passes each request to a FastAPI application. Docker Compose can start the API together with PostgreSQL. Products can be created, listed, read, changed and deleted, and belong to a category. Each product has variants, such as sizes, with a SKU and a price. The product list can be filtered by category and price, sorted, and read page by page.
+The project is an installable Python package named `shop`, in `src/shop`. Uvicorn, a web server, passes each request to a FastAPI application. Docker Compose can start the API together with PostgreSQL. Products can be created, listed, read, changed and deleted, and belong to a category. Each product has variants, such as sizes, with a SKU and a price. The product list can be filtered by category and price, sorted, and read page by page, and searched by text.
 
 | Path | Purpose |
 |---|---|
@@ -227,6 +227,7 @@ GitHub Actions runs the same checks and the tests on every pull request, and sta
 | [24: Reading query plans](https://github.com/angelprg/fast-api-in-depth/pull/24) | `24-slow-queries` | **Problem:** `EXPLAIN ANALYZE` on 200,000 products, before any index exists |
 | [25: Indexes](https://github.com/angelprg/fast-api-in-depth/pull/25) | `25-indexes` | B-tree and composite indexes, what they cost, and why one was ignored |
 | [26: Cursor pagination](https://github.com/angelprg/fast-api-in-depth/pull/26) | `26-cursor-pagination` | Pages that stay fast and stable, row comparison, and generic functions |
+| [27: Search with `ILIKE`](https://github.com/angelprg/fast-api-in-depth/pull/27) | `27-search-with-ilike` | **Problem:** pattern search reads the whole table and does not understand words |
 
 ## License
 
