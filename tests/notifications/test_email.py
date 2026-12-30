@@ -1,3 +1,4 @@
+from datetime import timedelta
 from time import perf_counter
 
 import pytest
@@ -42,3 +43,17 @@ async def test_both_emails_are_sent_at_the_same_time() -> None:
 
     assert len(slow.messages) == 2
     assert seconds < 0.35
+
+
+async def test_nobody_waits_forever_for_a_mail_server() -> None:
+    with MailServer(delay=5) as very_slow:
+        settings = Settings(
+            _env_file=None,
+            smtp_port=very_slow.port,
+            mail_timeout=timedelta(seconds=0.1),
+        )
+        start = perf_counter()
+        with pytest.raises(MessengerError):
+            await EmailMessenger(settings).order_placed(ORDER_MESSAGE)
+
+    assert perf_counter() - start < 1
