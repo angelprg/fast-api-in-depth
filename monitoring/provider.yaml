@@ -1,0 +1,8 @@
+# Tells Grafana where to find our dashboard. Changes to the file appear by themselves.
+apiVersion: 1
+
+providers:
+  - name: Shop
+    type: file
+    options:
+      path: /shop

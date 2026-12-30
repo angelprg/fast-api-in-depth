@@ -128,6 +128,8 @@ flowchart LR
 
 **Orders.** Placing an order copies the names and prices from the catalog, reserves the pieces and empties the cart, all in one transaction. An event is saved in the same transaction. The relay turns it into a job in a queue in Redis, and a worker process tells the store and the customer by email. Whichever part stops, nothing is lost. An order that the store does not answer within two days expires, and its pieces are free again. If a job fails, it is repeated, each time after a longer wait, and put aside after 10 attempts. A job may therefore run more than once, so a table remembers which emails were already sent. Mailpit catches the emails, and shows them at <http://127.0.0.1:8025>. The staff then confirm the order, which takes the pieces out of the warehouse, or cancel it, which makes them available again. A customer can have at most three orders that the store has not confirmed yet. Locks on the stock rows make sure that no piece is sold twice. The customer can keep a page open and sees the decision at once: the relay also announces each event through Redis, and the API processes pass it on as server-sent events. If the store has a system of its own, a worker also tells it about each event with a signed request, a webhook.
 
+**Monitoring.** All processes can send measurements to a monitoring system, such as the duration of requests and jobs, and how much work is waiting. `compose.monitoring.yaml` starts one with a dashboard. It needs about 1 GB of disk space, so it is optional.
+
 **Users.** People can register with an email address and a password, log in, stay logged in, and log out. Repeated attempts to log in are limited.
 
 | Path | Purpose |
@@ -136,6 +138,7 @@ flowchart LR
 | `src/shop/health.py` | The health endpoint |
 | `src/shop/jobs.py` | The job queue: what goes in, and what the workers do |
 | `src/shop/logs.py`, `src/shop/request_log.py` | The log of all processes, with an id for each request |
+| `src/shop/telemetry.py`, `src/shop/backlog.py` | Measurements of requests, jobs and waiting work |
 | `src/shop/relay.py` | Carries events from the database to the queue and to the API processes |
 | `src/shop/retries.py` | What happens to jobs that fail |
 | `src/shop/retry_failed_jobs.py` | Gives the jobs that were put aside another chance |
@@ -162,6 +165,7 @@ flowchart LR
 | `.github/workflows/ci.yml` | The checks GitHub runs on every pull request |
 | `Dockerfile` | Builds the image that runs all of our processes |
 | `compose.yaml` | Starts the API, the worker, the relay, the scheduler, PostgreSQL, Redis, the storage and a mail server together |
+| `compose.monitoring.yaml`, `monitoring/` | An optional monitoring system with a dashboard |
 | `pyproject.toml` | Project metadata, dependencies, and build and tool settings |
 | `uv.lock` | The exact version of every dependency |
 | `.python-version` | The Python version uv uses for this project |

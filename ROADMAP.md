@@ -139,7 +139,7 @@ How to read the tables:
 | # | Branch | Main concept | What gets built | Needs |
 |---|---|---|---|---|
 | 73 | `73-structured-logging` | Context variables and request IDs | JSON logs that link a request to its jobs | 67 |
-| 74 | `74-metrics` | Counters, histograms and labels | Metrics endpoint and a dashboard | 73 |
+| 74 | `74-metrics` | Counters, histograms and labels | Measurements of requests, jobs and waiting work, and a dashboard | 73 |
 | 75 | `75-tracing` | Spans and context passed between processes | One trace from request to outbox to worker | 74 |
 
 ## 12. Scalability
