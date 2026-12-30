@@ -212,6 +212,12 @@ GitHub Actions runs the same checks and the tests on every pull request, and sta
 | [16: Migrations with Alembic](https://github.com/angelprg/fast-api-in-depth/pull/16) | `16-alembic-migrations` | Versioned changes to the tables, reviewing generated migrations, and detecting drift |
 | [17: Product CRUD](https://github.com/angelprg/fast-api-in-depth/pull/17) | `17-product-crud` | Router, service and model layers, flush and commit, and partial updates |
 
+### 3. Catalog
+
+| Pull request | Branch | What it teaches |
+|---|---|---|
+| [18: Categories](https://github.com/angelprg/fast-api-in-depth/pull/18) | `18-categories` | Foreign keys, relationships, and why lazy loading needs await |
+
 ## License
 
 [MIT](LICENSE)
