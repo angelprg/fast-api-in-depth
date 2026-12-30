@@ -458,6 +458,7 @@ Then use the "Authorize" button on the same page. The user name is the email add
 | Pull request | Branch | What it teaches |
 |---|---|---|
 | [76: Load test and profile](https://github.com/angelprg/fast-api-in-depth/pull/76) | `76-load-test-and-profile` | Throughput, percentiles and flame graphs, and a connection pool that was not one |
+| [77: Caching](https://github.com/angelprg/fast-api-in-depth/pull/77) | `77-caching` | **Problem:** cached product pages are fast, but do not notice changes |
 
 ## License
 
