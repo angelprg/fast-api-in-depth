@@ -166,7 +166,7 @@ flowchart LR
 | `src/shop/users/` | The users module: accounts and passwords |
 | `src/shop/make_staff.py` | Gives an account the staff role |
 | `src/shop/models.py` | Imports the models of all modules, for the migrations |
-| `migrations/` | One script for each change to the tables |
+| `migrations/` | One script for each change to the tables. They give up quickly when a table is busy, and try again |
 | `examples/` | Small scripts that show one idea outside the product |
 | `load_tests/` | Simulated customers, for measurements with Locust |
 | `tests/` | The test suite, run with pytest |
