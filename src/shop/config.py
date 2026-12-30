@@ -45,6 +45,8 @@ class Settings(BaseSettings):
     # Where to send measurements, such as http://127.0.0.1:4318. Nowhere by default.
     otlp_url: HttpUrl | None = None
     metrics_interval: timedelta = timedelta(seconds=15)
+    # The share of requests whose trace is recorded: 0.1 is every tenth.
+    trace_ratio: Annotated[float, Field(ge=0, le=1)] = 1
     # `postgresql` is the database, and `asyncpg` the driver SQLAlchemy talks through.
     database_url: PostgresDsn = PostgresDsn(
         "postgresql+asyncpg://shop:shop@127.0.0.1:5432/shop"

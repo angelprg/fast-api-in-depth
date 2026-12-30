@@ -60,12 +60,16 @@ def test_each_wait_is_longer_than_the_one_before() -> None:
 async def test_a_failed_job_is_repeated_later(
     broker: AsyncBroker, redis: Redis
 ) -> None:
-    await fail(broker, attempt=1)
+    await fail(broker, attempt=1, request_id="r-1", traceparent="00-1-2-01")
 
     [key] = await redis.keys("schedule:data:*")
     schedule = ScheduledTask.model_validate_json(await redis.get(key) or "")
     assert (schedule.task_id, schedule.args) == ("job-1", ["some-id"])
-    assert schedule.labels["attempt"] == "2"
+    assert schedule.labels == {
+        "attempt": "2",
+        "request_id": "r-1",
+        "traceparent": "00-1-2-01",
+    }
     assert schedule.time is not None
     assert timedelta(0) < schedule.time - datetime.now(UTC) < timedelta(seconds=5)
 

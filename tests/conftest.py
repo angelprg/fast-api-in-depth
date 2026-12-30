@@ -33,7 +33,7 @@ from shop.media.ports import UploadForm
 from shop.notifications.models import SentEmail
 from shop.orders.outbox import publish_saved_events
 from shop.orders.ports import MessageLine, OrderMessage
-from shop.retries import JobContext
+from shop.telemetry import JobContext
 from shop.users.dependencies import require_staff
 from shop.users.models import User
 from shop.users.tokens import create_access_token

@@ -29,8 +29,8 @@ from shop.notifications.webhooks import EventType, WebhookSender
 from shop.orders.events import Event, OrderPlaced
 from shop.orders.expiry import cancel_expired_orders
 from shop.orders.handlers import announce_order
-from shop.retries import RUNS_REGULARLY, JobContext, Retries
-from shop.telemetry import JobMetrics, start_telemetry
+from shop.retries import RUNS_REGULARLY, Retries
+from shop.telemetry import JobContext, JobMetrics, start_telemetry, trace_queries
 
 logger = logging.getLogger(__name__)
 
@@ -147,6 +147,7 @@ def create_broker(settings: Settings | None = None) -> AsyncBroker:
         start_telemetry(config, "worker")
         state.settings = config
         state.engine = create_engine(config)
+        trace_queries(state.engine)
         state.sessions = create_sessions(state.engine)
         state.messenger = EmailMessenger(config, state.sessions)
         # Keeps connections open between requests, like the pool of the database.

@@ -11,6 +11,7 @@ dependencies = [
     "asyncpg>=0.32.0",
     "fastapi[opentelemetry]>=0.170.4",
     "httpx2>=2.18.4",
+    "opentelemetry-instrumentation-sqlalchemy>=0.67b2",
     "pwdlib[argon2]>=0.4.2",
     "pydantic-settings>=2.16.4",
     "pydantic[email]>=2.14.4",
@@ -106,7 +107,8 @@ layers = [
     "shop.catalog | shop.inventory",
     "shop.users",
     "shop.database : shop.pagination : shop.errors : shop.retries : shop.values",
-    "shop.logs | shop.telemetry",
+    "shop.telemetry",
+    "shop.logs",
     "shop.config",
 ]
 

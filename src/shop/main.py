@@ -20,7 +20,7 @@ from shop.notifications.webhooks import documentation as webhook_documentation
 from shop.orders.live import LiveUpdates
 from shop.orders.router import router as order_router
 from shop.request_log import RequestLog
-from shop.telemetry import start_telemetry
+from shop.telemetry import start_telemetry, trace_queries
 from shop.users.login_limit import LoginLimiter
 from shop.users.router import auth_router
 from shop.users.router import router as user_router
@@ -44,6 +44,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         engine = create_engine(config)
+        trace_queries(engine)
         app.state.sessions = create_sessions(engine)
         # The same connection pool, but with stricter transactions.
         app.state.serializable_sessions = create_sessions(
@@ -67,6 +68,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # Without a schema, FastAPI also leaves out /docs and /redoc.
         openapi_url="/openapi.json" if config.docs_enabled else None,
         responses=PROBLEM_RESPONSES,
+        # Somebody asks for it every few seconds, and nobody wants to see that.
+        telemetry={"exclude": lambda scope: scope.get("path") == "/health"},
         # Checked before the body is read, and so before we know who is calling. Images
         # go directly to the storage, so 1 MB is plenty for everything else.
         max_body_size=1024 * 1024,
