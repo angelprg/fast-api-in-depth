@@ -129,6 +129,7 @@ allowed_importers = ["shop.inventory", "shop.models"]
 name = "Tables and business code of the orders are private"
 type = "protected"
 protected_modules = [
+    "shop.orders.handlers",
     "shop.orders.models",
     "shop.orders.repository",
     "shop.orders.service",
@@ -159,9 +160,11 @@ source_modules = [
     "shop.inventory.public",
     "shop.inventory.repository",
     "shop.inventory.service",
+    "shop.orders.handlers",
     "shop.orders.repository",
     "shop.orders.service",
     "shop.orders.unit_of_work",
+    "shop.users.public",
     "shop.users.service",
     "shop.users.sessions",
 ]
