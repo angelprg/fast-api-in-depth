@@ -1,12 +1,14 @@
 """Fixtures for tests that use PostgreSQL. pytest makes them available to every test."""
 
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator, Callable, Iterator
 
 import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi import FastAPI
 from httpx2 import ASGITransport, AsyncClient
+from pydantic import RedisDsn
+from redis.asyncio import Redis
 from sqlalchemy import URL, Connection, event, make_url, text
 from sqlalchemy.ext.asyncio import (
     AsyncConnection,
@@ -91,21 +93,47 @@ async def session(connection: AsyncConnection) -> AsyncIterator[AsyncSession]:
         yield session
 
 
-def build_app(connection: AsyncConnection) -> FastAPI:
-    """The application. As in production, each request gets a session of its own."""
-
-    async def get_test_session() -> AsyncIterator[AsyncSession]:
-        async with session_on(connection) as session:
-            yield session
-
-    app = create_app(Settings(_env_file=None))
-    app.dependency_overrides[get_session] = get_test_session
-    return app
+@pytest.fixture
+def test_redis_url() -> str:
+    """The configured server, but always database 1, which may be emptied."""
+    host = Settings().redis_url.host
+    return f"redis://{host}:{Settings().redis_url.port}/1"
 
 
 @pytest.fixture
-def app(connection: AsyncConnection) -> FastAPI:
-    return build_app(connection)
+async def redis(test_redis_url: str) -> AsyncIterator[Redis]:
+    """An empty Redis database. It has no transactions that could be rolled back."""
+    async with Redis.from_url(test_redis_url) as redis:
+        await redis.flushdb()
+        yield redis
+
+
+@pytest.fixture
+async def build_app(
+    connection: AsyncConnection, redis: Redis, test_redis_url: str
+) -> AsyncIterator[Callable[[], FastAPI]]:
+    """Builds applications that share a database and Redis, like several processes."""
+    apps: list[FastAPI] = []
+
+    async def get_test_session() -> AsyncIterator[AsyncSession]:
+        # As in production, each request gets a session of its own.
+        async with session_on(connection) as session:
+            yield session
+
+    def build() -> FastAPI:
+        app = create_app(Settings(_env_file=None, redis_url=RedisDsn(test_redis_url)))
+        app.dependency_overrides[get_session] = get_test_session
+        apps.append(app)
+        return app
+
+    yield build
+    for app in apps:
+        await app.state.login_limiter.redis.aclose()
+
+
+@pytest.fixture
+def app(build_app: Callable[[], FastAPI]) -> FastAPI:
+    return build_app()
 
 
 @pytest.fixture
