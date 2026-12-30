@@ -37,6 +37,8 @@ async def app(
         yield app
     tables = ", ".join(table.name for table in Base.metadata.sorted_tables)
     async with engine.begin() as connection:
+        # If a test leaves a transaction open, fail instead of waiting for it forever.
+        await connection.execute(text("SET LOCAL lock_timeout = '2s'"))
         await connection.execute(text(f"TRUNCATE {tables}"))
 
 

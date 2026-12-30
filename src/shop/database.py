@@ -131,6 +131,11 @@ async def get_session(sessions: SessionsDep) -> AsyncIterator[AsyncSession]:
 # happens after the response is sent, so a slow client would keep a connection busy.
 SessionDep = Annotated[AsyncSession, Depends(get_session, scope="function")]
 
+# For endpoints with `yield`. They return before they have produced anything, and
+# `SessionDep` would be closed by then. Using a closed session silently opens it again,
+# and nobody would return its connection.
+StreamingSessionDep = Annotated[AsyncSession, Depends(get_session, scope="request")]
+
 
 def get_serializable_sessions(request: Request) -> SessionFactory:
     sessions: SessionFactory = request.app.state.serializable_sessions
