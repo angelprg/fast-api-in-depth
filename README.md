@@ -132,6 +132,7 @@ flowchart LR
 | `src/shop/models.py` | Imports the models of all modules, for the migrations |
 | `migrations/` | One script for each change to the tables |
 | `examples/` | Small scripts that show one idea outside the product |
+| `load_tests/` | Simulated customers, for measurements with Locust |
 | `tests/` | The test suite, run with pytest |
 | `.github/workflows/ci.yml` | The checks GitHub runs on every pull request |
 | `Dockerfile` | Builds the image that runs the API |
@@ -237,6 +238,16 @@ uv run lint-imports
 ```
 
 GitHub Actions runs the same checks and the tests on every pull request, and starts the Compose services. The steps are in [`ci.yml`](.github/workflows/ci.yml).
+
+### Measuring under load
+
+[Locust](https://locust.io) simulates many customers at the same time. `load_tests/customers.py` defines two kinds: a `Visitor` looks at products, and a `Buyer` places orders. Buyers need a variant with plenty of stock, whose id is in the variable `VARIANT`. This simulates 20 visitors for 15 seconds:
+
+```bash
+uv run locust --locustfile load_tests/customers.py --headless --users 20 --spawn-rate 50 --run-time 15s --host http://127.0.0.1:8000 --only-summary Visitor
+```
+
+Only measure your own server.
 
 ### Change the catalog
 
