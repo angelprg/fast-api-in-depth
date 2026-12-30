@@ -427,6 +427,7 @@ Then use the "Authorize" button on the same page. The user name is the email add
 | [68: Image uploads](https://github.com/angelprg/fast-api-in-depth/pull/68) | `68-image-uploads` | `UploadFile`, object storage, and why the body is read before the token is checked |
 | [69: Presigned uploads](https://github.com/angelprg/fast-api-in-depth/pull/69) | `69-presigned-urls` | The API signs a permission, and the browser sends the file to the storage |
 | [70: Streaming export](https://github.com/angelprg/fast-api-in-depth/pull/70) | `70-streaming-export` | Generators, server-side cursors, and who closes the session when a client hangs up |
+| [71: Live order updates](https://github.com/angelprg/fast-api-in-depth/pull/71) | `71-order-events` | Server-sent events, publish/subscribe in Redis, and one subscription for all customers |
 
 ## License
 
