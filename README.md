@@ -49,6 +49,7 @@ The project is an installable Python package named `shop`, in `src/shop`. It run
 |---|---|
 | `src/shop/main.py` | Builds the FastAPI application |
 | `src/shop/config.py` | Settings, read from environment variables |
+| `src/shop/catalog/` | The catalog module: what the store sells |
 | `tests/` | The test suite, run with pytest |
 | `.github/workflows/ci.yml` | The checks GitHub runs on every pull request |
 | `Dockerfile` | Builds the image that runs the API |
