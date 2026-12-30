@@ -6,5 +6,6 @@ Migrations and tests import `Base` from here. The modules themselves import it f
 
 from shop.catalog import models as catalog_models
 from shop.database import Base
+from shop.users import models as user_models
 
-__all__ = ["Base", "catalog_models"]
+__all__ = ["Base", "catalog_models", "user_models"]
