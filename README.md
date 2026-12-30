@@ -327,6 +327,12 @@ Then use the "Authorize" button on the same page. The user name is the email add
 | [40: The life of an order](https://github.com/angelprg/fast-api-in-depth/pull/40) | `40-order-lifecycle` | A small state machine, and what each change does to the stock |
 | [41: Telling the store by email](https://github.com/angelprg/fast-api-in-depth/pull/41) | `41-order-email` | Ports and adapters with `Protocol`, and what to do first: send or commit |
 
+### 6. Async in depth
+
+| Pull request | Branch | What it teaches |
+|---|---|---|
+| [42: Blocking the event loop](https://github.com/angelprg/fast-api-in-depth/pull/42) | `42-blocking-the-event-loop` | **Problem:** one blocking call stops every request. Load tests with Locust, and percentiles |
+
 ## License
 
 [MIT](LICENSE)
