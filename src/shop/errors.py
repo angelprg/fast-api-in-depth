@@ -9,6 +9,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy.exc import TimeoutError as NoConnectionError
+from sqlalchemy.orm.exc import StaleDataError
 from starlette.exceptions import HTTPException
 
 
@@ -29,6 +30,14 @@ class NotFoundError(ShopError):
 
 class ConflictError(ShopError):
     status = HTTPStatus.CONFLICT
+
+
+class PreconditionFailedError(ShopError):
+    status = HTTPStatus.PRECONDITION_FAILED
+
+
+class PreconditionRequiredError(ShopError):
+    status = HTTPStatus.PRECONDITION_REQUIRED
 
 
 class InvalidField(BaseModel):
@@ -93,6 +102,13 @@ def handle_no_connection(request: Request, error: NoConnectionError) -> ProblemR
     )
 
 
+def handle_simultaneous_change(
+    request: Request, error: StaleDataError
+) -> ProblemResponse:
+    """Somebody changed a row between our reading and our writing it."""
+    return problem_response(409, "Somebody else changed this at the same moment.")
+
+
 # Replaces the 422 that FastAPI documents by default, which has another format.
 PROBLEM_RESPONSES: dict[int | str, dict[str, Any]] = {
     422: {"model": Problem, "description": "The request is not valid"}
@@ -106,3 +122,4 @@ def add_error_handlers(app: FastAPI) -> None:
     app.exception_handler(HTTPException)(handle_http_exception)
     app.exception_handler(RequestValidationError)(handle_invalid_request)
     app.exception_handler(NoConnectionError)(handle_no_connection)
+    app.exception_handler(StaleDataError)(handle_simultaneous_change)

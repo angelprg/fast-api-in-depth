@@ -11,6 +11,7 @@ from uuid import UUID
 from sqlalchemy import ColumnElement, and_, func, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
+from sqlalchemy.orm.attributes import flag_modified
 
 from shop.catalog.errors import (
     CategoryInUseError,
@@ -187,11 +188,17 @@ async def delete_product(session: AsyncSession, product: Product) -> None:
     await session.flush()
 
 
+def touch(product: Product) -> None:
+    """Make a new version, although no column of the product itself has changed."""
+    flag_modified(product, "name")
+
+
 async def add_variant(
     session: AsyncSession, product: Product, data: VariantCreate
 ) -> ProductVariant:
     variant = ProductVariant(**data.model_dump())
     product.variants.append(variant)
+    touch(product)
     with constraint_errors({"uq_product_variants_sku": SkuTakenError(variant.sku)}):
         await session.flush()
     return variant
@@ -203,6 +210,7 @@ async def remove_variant(
     for variant in product.variants:
         if variant.id == variant_id:
             product.variants.remove(variant)
+            touch(product)
             await session.flush()
             return
     raise VariantNotFoundError(variant_id)
