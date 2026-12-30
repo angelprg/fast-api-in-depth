@@ -31,8 +31,10 @@ def environment(app: FastAPI) -> dict[str, str]:
     }
 
 
-async def until_messages_arrive(mail_server: MailServer, count: int) -> None:
-    async with asyncio.timeout(10):
+async def until_messages_arrive(
+    mail_server: MailServer, count: int, seconds: float = 10
+) -> None:
+    async with asyncio.timeout(seconds):
         # The mail server runs in threads, which cannot set an `asyncio.Event`.
         while len(mail_server.messages) < count:  # noqa: ASYNC110
             await asyncio.sleep(0.05)
@@ -81,3 +83,26 @@ async def test_an_unreachable_mail_server_only_delays_the_emails(
         # The first attempt has failed. Now the mail server comes back.
         with MailServer(port=port) as mail_server:
             await until_messages_arrive(mail_server, 2)
+
+
+@pytest.mark.xfail(strict=True, reason="Order and job are two writes. See step 66.")
+async def test_the_store_hears_about_an_order_despite_a_broken_queue(
+    app: FastAPI,
+    environment: dict[str, str],
+    client: AsyncClient,
+    customer: dict[str, str],
+    shirt: ProductVariant,
+) -> None:
+    # Nobody listens on port 1, so this is what a Redis that is down looks like.
+    nowhere = Settings(_env_file=None, redis_url=RedisDsn("redis://127.0.0.1:1/0"))
+    app.state.event_publisher = JobQueue(create_broker(nowhere))
+
+    item = {"variant_id": str(shirt.id)}
+    await client.post("/cart/items", json=item, headers=customer)
+    assert (await client.post("/orders", headers=customer)).status_code == 201
+
+    # Redis is back, and everything works again.
+    with MailServer() as mail_server:
+        environment["SHOP_SMTP_PORT"] = str(mail_server.port)
+        with running_worker(environment):
+            await until_messages_arrive(mail_server, 2, seconds=4)
