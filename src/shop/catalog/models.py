@@ -60,6 +60,12 @@ class Product(Base):
         deferred_raiseload=True,
     )
 
+    # Counts the changes. SQLAlchemy adds 1 with every UPDATE, and only updates the row
+    # if it still has the version that was read.
+    version: Mapped[int] = mapped_column(init=False, server_default="1")
+    # Ruff asks for a ClassVar here. mypy forbids it, as the base class has none.
+    __mapper_args__ = {"version_id_col": version}  # noqa: RUF012
+
     # Not columns. `lazy="raise"` forbids loading them one by one: every query states
     # what it needs, or fails with a clear error.
     category: Mapped[Category | None] = relationship(init=False, lazy="raise")
