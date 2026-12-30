@@ -4,6 +4,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
 
+from shop.orders.models import OrderStatus
+
 
 class OrderLineRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -20,6 +22,7 @@ class OrderRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
+    status: OrderStatus
     created_at: datetime
     lines: list[OrderLineRead]
     total_minor: int
