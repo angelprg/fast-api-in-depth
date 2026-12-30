@@ -16,6 +16,7 @@ from shop.catalog.schemas import (
     VariantRead,
 )
 from shop.database import SessionDep
+from shop.pagination import Page
 
 router = APIRouter(prefix="/products", tags=["products"])
 category_router = APIRouter(prefix="/categories", tags=["categories"])
@@ -50,9 +51,14 @@ async def create_product(data: ProductCreate, session: SessionDep) -> ProductRea
 @router.get("")
 async def list_products(
     session: SessionDep, filters: Annotated[ProductQuery, Query()]
-) -> list[ProductRead]:
-    products = await service.list_products(session, filters)
-    return [ProductRead.model_validate(product) for product in products]
+) -> Page[ProductRead]:
+    products, total = await service.list_products(session, filters)
+    return Page(
+        items=[ProductRead.model_validate(product) for product in products],
+        total=total,
+        limit=filters.limit,
+        offset=filters.offset,
+    )
 
 
 @router.get("/{product_id}")

@@ -9,7 +9,7 @@ from contextlib import contextmanager
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, and_, select
+from sqlalchemy import ColumnElement, and_, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
@@ -120,15 +120,20 @@ def matching(filters: ProductQuery) -> list[ColumnElement[bool]]:
 
 async def list_products(
     session: AsyncSession, filters: ProductQuery
-) -> Sequence[Product]:
+) -> tuple[Sequence[Product], int]:
+    """Return one page of products, and how many products match in total."""
+    conditions = matching(filters)
     query = (
         select(Product)
-        .where(*matching(filters))
+        .where(*conditions)
         .order_by(*SORT_ORDERS[filters.sort])
         .limit(filters.limit)
+        .offset(filters.offset)
         .options(*WITH_DETAILS)
     )
-    return (await session.scalars(query)).all()
+    products = (await session.scalars(query)).all()
+    total = await session.scalar(select(func.count(Product.id)).where(*conditions))
+    return products, total or 0
 
 
 async def get_product(session: AsyncSession, product_id: UUID) -> Product:
