@@ -1,7 +1,7 @@
 import asyncio
 from uuid import UUID
 
-import pytest
+from fastapi import FastAPI
 from httpx2 import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
@@ -14,8 +14,8 @@ from shop.orders import service
 LIMIT = 3
 
 
-@pytest.mark.xfail(strict=True, reason="Both count two orders. Step 53 fixes this.")
 async def test_two_simultaneous_orders_respect_the_limit(
+    app: FastAPI,
     client: AsyncClient,
     session: AsyncSession,
     engine: AsyncEngine,
@@ -32,9 +32,10 @@ async def test_two_simultaneous_orders_respect_the_limit(
     # There is room for one more. The customer sends two, from two devices.
     await client.post("/cart/items", json=item, headers=customer)
     user = (await client.get("/users/me", headers=customer)).json()
-    await service.place_order(session, UUID(user["id"]), LIMIT)
-    second = asyncio.create_task(client.post("/orders", headers=customer))
-    await until_somebody_waits_for_a_lock(engine)
-    await session.commit()
+    async with app.state.serializable_sessions() as first:
+        await service.place_order(first, UUID(user["id"]), LIMIT)
+        second = asyncio.create_task(client.post("/orders", headers=customer))
+        await until_somebody_waits_for_a_lock(engine)
+        await first.commit()
 
     assert (await second).status_code == 409

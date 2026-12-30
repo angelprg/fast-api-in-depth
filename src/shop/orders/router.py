@@ -1,10 +1,11 @@
 import logging
+from functools import partial
 from uuid import UUID
 
 from fastapi import APIRouter, status
 
 from shop.config import SettingsDep
-from shop.database import SessionDep
+from shop.database import SerializableSessionsDep, SessionDep, run_serializable
 from shop.orders import service
 from shop.orders.errors import MessengerError
 from shop.orders.ports import OrderMessengerDep
@@ -21,12 +22,21 @@ router = APIRouter(prefix="/orders", tags=["orders"])
 async def place_order(
     user: CurrentUser,
     session: SessionDep,
+    sessions: SerializableSessionsDep,
     messenger: OrderMessengerDep,
     settings: SettingsDep,
 ) -> OrderRead:
-    order = await service.place_order(session, user.id, settings.max_open_orders)
-    # Ends the transaction, and returns the connection to the pool.
+    # Returns the connection that was used to look up the user. Otherwise, each order
+    # would need two at the same time.
     await session.commit()
+    order = await run_serializable(
+        sessions,
+        partial(
+            service.place_order,
+            user_id=user.id,
+            max_open_orders=settings.max_open_orders,
+        ),
+    )
     try:
         await messenger.order_placed(service.order_message(order, user.email))
     except MessengerError:

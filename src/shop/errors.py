@@ -40,6 +40,11 @@ class PreconditionRequiredError(ShopError):
     status = HTTPStatus.PRECONDITION_REQUIRED
 
 
+class BusyError(ShopError):
+    status = HTTPStatus.SERVICE_UNAVAILABLE
+    headers: Mapping[str, str] = {"Retry-After": "5"}
+
+
 class InvalidField(BaseModel):
     location: list[str | int]
     message: str

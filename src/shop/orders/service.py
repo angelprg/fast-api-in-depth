@@ -26,7 +26,7 @@ TRANSITIONS: dict[OrderStatus, frozenset[OrderStatus]] = {
 
 
 async def check_open_orders(session: AsyncSession, user_id: UUID, limit: int) -> None:
-    """Not safe yet when a customer places two orders at once. See step 53."""
+    """Only reliable in a serializable transaction, since others may add orders."""
     query = (
         select(func.count())
         .select_from(Order)
