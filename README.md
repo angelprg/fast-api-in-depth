@@ -103,6 +103,7 @@ flowchart LR
     orders --> postgres
     cart --> postgres
     notifications -->|email| mail[Mailpit]
+    notifications -->|signed webhooks| store([System of the store])
     inventory --> postgres
     media --> postgres
     media -->|checks new images| storage[(RustFS)]
@@ -125,7 +126,7 @@ flowchart LR
 
 **Cart.** Each customer has one cart. It shows current prices and warns when there are not enough pieces, but it does not reserve anything.
 
-**Orders.** Placing an order copies the names and prices from the catalog, reserves the pieces and empties the cart, all in one transaction. An event is saved in the same transaction. The relay turns it into a job in a queue in Redis, and a worker process tells the store and the customer by email. Whichever part stops, nothing is lost. An order that the store does not answer within two days expires, and its pieces are free again. If a job fails, it is repeated, each time after a longer wait, and put aside after 10 attempts. A job may therefore run more than once, so a table remembers which emails were already sent. Mailpit catches the emails, and shows them at <http://127.0.0.1:8025>. The staff then confirm the order, which takes the pieces out of the warehouse, or cancel it, which makes them available again. A customer can have at most three orders that the store has not confirmed yet. Locks on the stock rows make sure that no piece is sold twice. The customer can keep a page open and sees the decision at once: the relay also announces each event through Redis, and the API processes pass it on as server-sent events.
+**Orders.** Placing an order copies the names and prices from the catalog, reserves the pieces and empties the cart, all in one transaction. An event is saved in the same transaction. The relay turns it into a job in a queue in Redis, and a worker process tells the store and the customer by email. Whichever part stops, nothing is lost. An order that the store does not answer within two days expires, and its pieces are free again. If a job fails, it is repeated, each time after a longer wait, and put aside after 10 attempts. A job may therefore run more than once, so a table remembers which emails were already sent. Mailpit catches the emails, and shows them at <http://127.0.0.1:8025>. The staff then confirm the order, which takes the pieces out of the warehouse, or cancel it, which makes them available again. A customer can have at most three orders that the store has not confirmed yet. Locks on the stock rows make sure that no piece is sold twice. The customer can keep a page open and sees the decision at once: the relay also announces each event through Redis, and the API processes pass it on as server-sent events. If the store has a system of its own, a worker also tells it about each event with a signed request, a webhook.
 
 **Users.** People can register with an email address and a password, log in, stay logged in, and log out. Repeated attempts to log in are limited.
 
