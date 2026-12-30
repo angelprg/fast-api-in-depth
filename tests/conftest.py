@@ -8,8 +8,9 @@ from httpx2 import ASGITransport, AsyncClient
 from sqlalchemy import URL, make_url, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 
+from shop.catalog import models as catalog_models  # noqa: F401 - registers tables
 from shop.config import Settings
-from shop.database import get_session
+from shop.database import Base, get_session
 from shop.main import create_app
 
 
@@ -28,7 +29,7 @@ def test_database_url() -> URL:
 
 @pytest.fixture(scope="session")
 async def engine(test_database_url: URL) -> AsyncIterator[AsyncEngine]:
-    """Create an empty test database once per test run."""
+    """Create the test database and its tables once per test run."""
     # CREATE DATABASE cannot run inside a transaction, hence AUTOCOMMIT.
     admin = create_async_engine(
         test_database_url.set(database="postgres"), isolation_level="AUTOCOMMIT"
@@ -40,6 +41,8 @@ async def engine(test_database_url: URL) -> AsyncIterator[AsyncEngine]:
     await admin.dispose()
 
     engine = create_async_engine(test_database_url)
+    async with engine.begin() as connection:
+        await connection.run_sync(Base.metadata.create_all)
     yield engine
     await engine.dispose()
 

@@ -70,14 +70,14 @@ git switch main && git pull
 
 ## Architecture
 
-The project is an installable Python package named `shop`, in `src/shop`. Uvicorn, a web server, passes each request to a FastAPI application. Docker Compose can start the API together with PostgreSQL. The API can open database sessions, but no endpoint uses them yet. Products can be created, listed and read, and are kept in memory until the API restarts.
+The project is an installable Python package named `shop`, in `src/shop`. Uvicorn, a web server, passes each request to a FastAPI application. Docker Compose can start the API together with PostgreSQL. The product table is defined, but the endpoints do not use it yet. Products can be created, listed and read, and are kept in memory until the API restarts.
 
 | Path | Purpose |
 |---|---|
 | `src/shop/main.py` | Builds the FastAPI application |
 | `src/shop/health.py` | The health endpoint |
 | `src/shop/config.py` | Settings, read from environment variables |
-| `src/shop/database.py` | Gives each request a database session |
+| `src/shop/database.py` | The base of all models, and a database session per request |
 | `src/shop/errors.py` | Turns every error into the same response format |
 | `src/shop/catalog/` | The catalog module: what the store sells |
 | `examples/` | Small scripts that show one idea outside the product |
@@ -200,6 +200,7 @@ GitHub Actions runs the same checks and the tests on every pull request, and sta
 | [12: Docker Compose and PostgreSQL](https://github.com/angelprg/fast-api-in-depth/pull/12) | `12-compose-postgres` | Services, volumes and health checks, and why started is not the same as ready |
 | [13: The database session](https://github.com/angelprg/fast-api-in-depth/pull/13) | `13-database-session` | Engine, connection pool, session and unit of work, and the application lifespan |
 | [14: Testing with a real database](https://github.com/angelprg/fast-api-in-depth/pull/14) | `14-database-tests` | Isolated, fast tests with transactions and savepoints, and async fixtures |
+| [15: The first model](https://github.com/angelprg/fast-api-in-depth/pull/15) | `15-first-model` | SQLAlchemy 2 typed models, flushes, the identity map, and UUIDv7 keys |
 
 ## License
 
