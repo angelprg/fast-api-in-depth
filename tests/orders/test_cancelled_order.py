@@ -20,7 +20,7 @@ class StuckMessenger:
         await asyncio.Event().wait()
 
 
-async def test_a_cancelled_order_leaves_nothing_behind(
+async def test_a_cancelled_order_is_never_half_finished(
     app: FastAPI,
     client: AsyncClient,
     session: AsyncSession,
@@ -32,7 +32,7 @@ async def test_a_cancelled_order_leaves_nothing_behind(
     await client.post("/cart/items", json=item, headers=customer)
 
     # The test client calls the app directly, so cancelling the one cancels the other.
-    # The stock is already reserved at this point.
+    # At this point the order is saved, and only the news about it is missing.
     order = asyncio.create_task(client.post("/orders", headers=customer))
     await messenger.is_waiting.wait()
     order.cancel()
@@ -40,7 +40,7 @@ async def test_a_cancelled_order_leaves_nothing_behind(
         await order
 
     stock = await session.get_one(StockItem, shirt.id, populate_existing=True)
-    assert stock.reserved == 0
-    assert (await client.get("/orders", headers=customer)).json() == []
+    assert stock.reserved == 1
+    assert len((await client.get("/orders", headers=customer)).json()) == 1
     cart = (await client.get("/cart", headers=customer)).json()
-    assert len(cart["lines"]) == 1
+    assert cart["lines"] == []

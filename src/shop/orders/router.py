@@ -1,12 +1,16 @@
+import logging
 from uuid import UUID
 
 from fastapi import APIRouter, status
 
 from shop.database import SessionDep
 from shop.orders import service
+from shop.orders.errors import MessengerError
 from shop.orders.ports import OrderMessengerDep
 from shop.orders.schemas import OrderRead
 from shop.users.dependencies import CurrentUser, StaffOnly
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 
@@ -17,9 +21,14 @@ async def place_order(
     user: CurrentUser, session: SessionDep, messenger: OrderMessengerDep
 ) -> OrderRead:
     order = await service.place_order(session, user.id)
-    # Before the commit: an order that the store never hears about must not exist.
-    await messenger.order_placed(service.order_message(order, user.email))
+    # Ends the transaction, and returns the connection to the pool.
     await session.commit()
+    try:
+        await messenger.order_placed(service.order_message(order, user.email))
+    except MessengerError:
+        # The order is saved, so the customer must not see an error. The store does not
+        # know about it yet. Step 66 closes this gap.
+        logger.exception("Nobody was told about order %s", order.id)
     return OrderRead.model_validate(order)
 
 
