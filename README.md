@@ -70,7 +70,7 @@ git switch main && git pull
 
 ## Architecture
 
-The project is an installable Python package named `shop`, in `src/shop`. Uvicorn, a web server, passes each request to a FastAPI application. Docker Compose can start the API together with PostgreSQL. Products can be created, listed, read, changed and deleted, and belong to a category. Each product has variants, such as sizes, with a SKU and a price. The product list can be filtered by category and price, sorted, and read page by page, and searched by text. People can register with an email address and a password, log in, stay logged in, and log out. Everybody can look at the catalog, but only accounts with the staff role can change it.
+The project is an installable Python package named `shop`, in `src/shop`. Uvicorn, a web server, passes each request to a FastAPI application. Docker Compose can start the API together with PostgreSQL. Products can be created, listed, read, changed and deleted, and belong to a category. Each product has variants, such as sizes, with a SKU and a price. The product list can be filtered by category and price, sorted, and read page by page, and searched by text. People can register with an email address and a password, log in, stay logged in, and log out. Repeated attempts to log in are limited. Everybody can look at the catalog, but only accounts with the staff role can change it.
 
 | Path | Purpose |
 |---|---|
@@ -258,6 +258,7 @@ Then use the "Authorize" button on the same page. The user name is the email add
 | [32: Refresh token rotation](https://github.com/angelprg/fast-api-in-depth/pull/32) | `32-refresh-token-rotation` | Long sessions that can be revoked, detecting stolen tokens, and a first row lock |
 | [33: Roles and permissions](https://github.com/angelprg/fast-api-in-depth/pull/33) | `33-roles-and-permissions` | Authorization as a dependency, 401 against 403, and a test that finds unprotected endpoints |
 | [34: CORS](https://github.com/angelprg/fast-api-in-depth/pull/34) | `34-cors` | What browsers enforce, what they don't, and preflight requests |
+| [35: Limiting login attempts](https://github.com/angelprg/fast-api-in-depth/pull/35) | `35-login-brute-force` | **Problem:** a limit kept in memory fails with more than one process |
 
 ## License
 

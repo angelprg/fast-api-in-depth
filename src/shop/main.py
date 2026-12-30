@@ -10,6 +10,7 @@ from shop.catalog.router import category_router
 from shop.catalog.router import router as product_router
 from shop.config import Settings
 from shop.errors import PROBLEM_RESPONSES, add_error_handlers
+from shop.users.login_limit import LoginLimiter
 from shop.users.router import auth_router
 from shop.users.router import router as user_router
 
@@ -38,6 +39,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     app.state.settings = config
+    app.state.login_limiter = LoginLimiter()
 
     app.add_middleware(
         CORSMiddleware,

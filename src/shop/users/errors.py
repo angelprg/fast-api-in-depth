@@ -33,3 +33,12 @@ class InvalidTokenError(UnauthorizedError):
 
 class ReusedTokenError(InvalidTokenError):
     """A refresh token was used twice, so one of the two senders is not its owner."""
+
+
+class TooManyLoginsError(ShopError):
+    status = HTTPStatus.TOO_MANY_REQUESTS
+
+    def __init__(self, retry_after: int) -> None:
+        super().__init__("Too many attempts to log in. Try again later.")
+        # In seconds.
+        self.headers = {"Retry-After": str(retry_after)}

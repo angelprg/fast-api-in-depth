@@ -91,8 +91,7 @@ async def session(connection: AsyncConnection) -> AsyncIterator[AsyncSession]:
         yield session
 
 
-@pytest.fixture
-def app(connection: AsyncConnection) -> FastAPI:
+def build_app(connection: AsyncConnection) -> FastAPI:
     """The application. As in production, each request gets a session of its own."""
 
     async def get_test_session() -> AsyncIterator[AsyncSession]:
@@ -102,6 +101,11 @@ def app(connection: AsyncConnection) -> FastAPI:
     app = create_app(Settings(_env_file=None))
     app.dependency_overrides[get_session] = get_test_session
     return app
+
+
+@pytest.fixture
+def app(connection: AsyncConnection) -> FastAPI:
+    return build_app(connection)
 
 
 @pytest.fixture
