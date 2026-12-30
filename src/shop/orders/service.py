@@ -17,6 +17,7 @@ from shop.orders.errors import (
 )
 from shop.orders.models import Order, OrderLine, OrderStatus
 from shop.orders.ports import MessageLine, OrderMessage
+from shop.values import Money, Quantity
 
 # From each status, the ones that may follow. An empty set is the end of the road.
 TRANSITIONS: dict[OrderStatus, frozenset[OrderStatus]] = {
@@ -74,8 +75,8 @@ async def place_order(
                 variant_id=variant_id,
                 sku=variants[variant_id].sku,
                 name=variants[variant_id].name,
-                unit_price_minor=variants[variant_id].price_minor,
-                quantity=quantity,
+                unit_price=Money(variants[variant_id].price_minor),
+                quantity=Quantity(quantity),
             )
             for variant_id, quantity in quantities.items()
         ],
@@ -135,10 +136,10 @@ def order_message(order: Order, customer_email: str) -> OrderMessage:
         order_id=order.id,
         customer_email=customer_email,
         lines=[
-            MessageLine(line.sku, line.name, line.quantity, line.total_minor)
+            MessageLine(line.sku, line.name, line.quantity, line.total)
             for line in order.lines
         ],
-        total_minor=order.total_minor,
+        total=order.total,
     )
 
 
@@ -149,7 +150,7 @@ def change_status(order: Order, wanted: OrderStatus) -> None:
 
 
 def ordered_quantities(order: Order) -> dict[UUID, int]:
-    return {line.variant_id: line.quantity for line in order.lines}
+    return {line.variant_id: line.quantity.pieces for line in order.lines}
 
 
 async def confirm_order(session: AsyncSession, order_id: UUID) -> Order:

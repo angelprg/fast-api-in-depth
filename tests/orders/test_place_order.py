@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from shop.catalog.models import Product, ProductVariant
 from shop.inventory.models import StockItem
+from shop.values import Money
 
 
 @pytest.fixture
@@ -124,7 +125,7 @@ async def test_the_store_hears_about_an_order(
     [message] = messenger.messages
     assert str(message.order_id) == placed["id"]
     assert message.customer_email == "ana@example.com"
-    assert message.total_minor == 3998
+    assert message.total == Money(3998)
 
 
 async def test_an_order_counts_even_if_the_store_cannot_be_told(

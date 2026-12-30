@@ -1,10 +1,14 @@
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import AliasPath, BaseModel, ConfigDict, Field
 
 from shop.orders.models import OrderStatus
+
+# The API stays as it was, with plain numbers. The path says where to find them:
+# `order.total.minor` becomes `total_minor`.
+Total = Annotated[int, Field(validation_alias=AliasPath("total", "minor"))]
 
 
 class OrderLineRead(BaseModel):
@@ -13,9 +17,11 @@ class OrderLineRead(BaseModel):
     variant_id: UUID
     sku: str
     name: str
-    unit_price_minor: int
-    quantity: int
-    total_minor: int
+    unit_price_minor: Annotated[
+        int, Field(validation_alias=AliasPath("unit_price", "minor"))
+    ]
+    quantity: Annotated[int, Field(validation_alias=AliasPath("quantity", "pieces"))]
+    total_minor: Total
 
 
 class OrderRead(BaseModel):
@@ -25,5 +31,5 @@ class OrderRead(BaseModel):
     status: OrderStatus
     created_at: datetime
     lines: list[OrderLineRead]
-    total_minor: int
+    total_minor: Total
     currency: Literal["EUR"] = "EUR"

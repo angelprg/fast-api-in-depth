@@ -121,6 +121,7 @@ flowchart LR
 | `src/shop/database.py` | The base of all models, and a database session per request |
 | `src/shop/errors.py` | Turns every error into the same response format |
 | `src/shop/pagination.py` | The format of a page of results |
+| `src/shop/values.py` | Money and quantities, with their rules |
 | `src/shop/catalog/` | The catalog module: what the store sells |
 | `src/shop/inventory/` | The inventory module: how many pieces there are |
 | `src/shop/cart/` | The cart module: what a customer wants to buy |
@@ -350,6 +351,12 @@ Then use the "Authorize" button on the same page. The user name is the email add
 | [53: Serializable transactions](https://github.com/angelprg/fast-api-in-depth/pull/53) | `53-serializable-isolation` | Isolation levels, repeating refused transactions, and what that costs |
 | [54: Did my order arrive?](https://github.com/angelprg/fast-api-in-depth/pull/54) | `54-duplicate-checkout` | **Problem:** a lost answer, and why neither repeating nor waiting is right |
 | [55: Idempotency keys](https://github.com/angelprg/fast-api-in-depth/pull/55) | `55-idempotency-keys` | Making `POST` safe to repeat, and why the key and the effect share a transaction |
+
+### 8. Domain-driven design
+
+| Pull request | Branch | What it teaches |
+|---|---|---|
+| [56: Value objects](https://github.com/angelprg/fast-api-in-depth/pull/56) | `56-value-objects` | `Money` and `Quantity` instead of `int`, in Python and in the database |
 
 ## License
 

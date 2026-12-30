@@ -6,6 +6,7 @@ from sqlalchemy import CheckConstraint, Enum, ForeignKey, Index, UniqueConstrain
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from shop.database import Base
+from shop.values import Money, Quantity
 
 
 class OrderStatus(StrEnum):
@@ -49,8 +50,8 @@ class Order(Base):
     )
 
     @property
-    def total_minor(self) -> int:
-        return sum(line.total_minor for line in self.lines)
+    def total(self) -> Money:
+        return sum((line.total for line in self.lines), start=Money(0))
 
 
 class OrderLine(Base):
@@ -69,9 +70,10 @@ class OrderLine(Base):
     variant_id: Mapped[UUID] = mapped_column(primary_key=True)
     sku: Mapped[str]
     name: Mapped[str]
-    unit_price_minor: Mapped[int]
-    quantity: Mapped[int]
+    # The column keeps its old name, so no migration is needed.
+    unit_price: Mapped[Money] = mapped_column("unit_price_minor")
+    quantity: Mapped[Quantity]
 
     @property
-    def total_minor(self) -> int:
-        return self.unit_price_minor * self.quantity
+    def total(self) -> Money:
+        return self.unit_price * self.quantity

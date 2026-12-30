@@ -2,7 +2,7 @@
 
 All 85 planned steps of the tutorial, in the order they are merged. One step is one pull request. The [README](README.md#tutorial-index) lists the steps that already have a PR, and the [design document](docs/fastapi-catalog-tutorial-design.md) explains the decisions behind the plan.
 
-**Progress:** steps 01 to 36 are merged, and steps 37 to 55 are open. There are 85 in total.
+**Progress:** steps 01 to 36 are merged, and steps 37 to 56 are open. There are 85 in total.
 
 How to read the tables:
 
@@ -106,7 +106,7 @@ How to read the tables:
 
 | # | Branch | Main concept | What gets built | Needs |
 |---|---|---|---|---|
-| 56 | `56-value-objects` | Immutable values with their own rules | `Money` and `Quantity` in orders and inventory | 55 |
+| 56 | `56-value-objects` | Immutable values with their own rules | `Money` and `Quantity` in orders | 55 |
 | 57 | `57-aggregates` | Rules protected by one root object | Methods on `Order` and `StockItem` replace service code | 56 |
 | 58 | `58-repositories-and-unit-of-work` | Loading aggregates whole and saving them together | Two repositories and a unit of work class | 57 |
 | 59 | `59-domain-events` | Recording what happened | Events such as `OrderPlaced`, collected by the unit of work | 58 |
