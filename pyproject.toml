@@ -98,7 +98,7 @@ layers = [
     "shop.cart",
     "shop.catalog | shop.inventory",
     "shop.users",
-    "shop.database : shop.pagination : shop.errors",
+    "shop.database : shop.pagination : shop.errors : shop.values",
     "shop.config",
 ]
 
