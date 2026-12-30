@@ -28,7 +28,7 @@ async def test_the_list_returns_the_newest_products_up_to_the_limit(
 
     response = await client.get("/products", params={"limit": 2})
 
-    assert [p["slug"] for p in response.json()] == ["shirt-2", "shirt-1"]
+    assert [p["slug"] for p in response.json()["items"]] == ["shirt-2", "shirt-1"]
 
 
 @pytest.mark.parametrize("limit", ["0", "101", "many"])

@@ -52,7 +52,8 @@ async def test_filters_and_sorting_can_be_combined(
 ) -> None:
     response = await client.get(f"/products?{query}")
 
-    assert [p["slug"] for p in response.json()] == expected
+    assert [p["slug"] for p in response.json()["items"]] == expected
+    assert response.json()["total"] == len(expected)
 
 
 @pytest.mark.parametrize(
