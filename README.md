@@ -107,7 +107,7 @@ flowchart LR
 
 **Cart.** Each customer has one cart. It shows current prices and warns when there are not enough pieces, but it does not reserve anything.
 
-**Orders.** Placing an order copies the names and prices from the catalog, reserves the pieces and empties the cart, all in one transaction. It is not safe yet when two customers order the last piece at the same moment. Topic 7 of the tutorial is about that.
+**Orders.** Placing an order copies the names and prices from the catalog, reserves the pieces and empties the cart, all in one transaction. The staff then confirm the order, which takes the pieces out of the warehouse, or cancel it, which makes them available again. Placing an order is not safe yet when two customers order the last piece at the same moment. Topic 7 of the tutorial is about that.
 
 **Users.** People can register with an email address and a password, log in, stay logged in, and log out. Repeated attempts to log in are limited.
 
@@ -310,6 +310,7 @@ Then use the "Authorize" button on the same page. The user name is the email add
 | [37: The inventory module](https://github.com/angelprg/fast-api-in-depth/pull/37) | `37-inventory-stock` | A second business module, its public interface, and why stock is not a column of the catalog |
 | [38: The cart](https://github.com/angelprg/fast-api-in-depth/pull/38) | `38-cart` | Upserts with `ON CONFLICT`, composite keys, and combining modules without extra queries |
 | [39: Placing an order](https://github.com/angelprg/fast-api-in-depth/pull/39) | `39-place-order` | One transaction across several modules, copies on purpose, and who owns an order |
+| [40: The life of an order](https://github.com/angelprg/fast-api-in-depth/pull/40) | `40-order-lifecycle` | A small state machine, and what each change does to the stock |
 
 ## License
 

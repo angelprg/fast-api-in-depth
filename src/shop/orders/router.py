@@ -5,7 +5,7 @@ from fastapi import APIRouter, status
 from shop.database import SessionDep
 from shop.orders import service
 from shop.orders.schemas import OrderRead
-from shop.users.dependencies import CurrentUser
+from shop.users.dependencies import CurrentUser, StaffOnly
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 
@@ -28,5 +28,21 @@ async def list_orders(user: CurrentUser, session: SessionDep) -> list[OrderRead]
 async def read_order(
     order_id: UUID, user: CurrentUser, session: SessionDep
 ) -> OrderRead:
-    order = await service.get_order(session, order_id, user.id)
+    order = await service.get_own_order(session, order_id, user.id)
+    return OrderRead.model_validate(order)
+
+
+# The verb is part of the path. `PATCH {"status": "confirmed"}` would look like editing
+# a field, although it moves stock and cannot be undone.
+@router.post("/{order_id}/confirm", dependencies=[StaffOnly])
+async def confirm_order(order_id: UUID, session: SessionDep) -> OrderRead:
+    order = await service.confirm_order(session, order_id)
+    await session.commit()
+    return OrderRead.model_validate(order)
+
+
+@router.post("/{order_id}/cancel", dependencies=[StaffOnly])
+async def cancel_order(order_id: UUID, session: SessionDep) -> OrderRead:
+    order = await service.cancel_order(session, order_id)
+    await session.commit()
     return OrderRead.model_validate(order)

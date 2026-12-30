@@ -1,10 +1,17 @@
 from datetime import datetime
+from enum import StrEnum
 from uuid import UUID, uuid7
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, func
+from sqlalchemy import CheckConstraint, Enum, ForeignKey, Index, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from shop.database import Base
+
+
+class OrderStatus(StrEnum):
+    PENDING = "pending"
+    CONFIRMED = "confirmed"
+    CANCELLED = "cancelled"
 
 
 class Order(Base):
@@ -16,6 +23,19 @@ class Order(Base):
     )
     # RESTRICT: whoever has ordered something cannot simply be deleted.
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    # Text with a CHECK constraint, like the role of a user.
+    status: Mapped[OrderStatus] = mapped_column(
+        Enum(
+            OrderStatus,
+            name="status",
+            native_enum=False,
+            create_constraint=True,
+            values_callable=lambda statuses: [status.value for status in statuses],
+        ),
+        init=False,
+        default=OrderStatus.PENDING,
+        server_default=OrderStatus.PENDING.value,
+    )
     created_at: Mapped[datetime] = mapped_column(init=False, server_default=func.now())
     lines: Mapped[list[OrderLine]] = relationship(
         default_factory=list, order_by="OrderLine.sku", lazy="raise"

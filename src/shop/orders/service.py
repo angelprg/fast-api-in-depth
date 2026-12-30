@@ -7,9 +7,20 @@ from sqlalchemy.orm import selectinload
 
 from shop.cart.public import cart_contents, empty_cart
 from shop.catalog.public import find_variants
-from shop.inventory.public import reserve_stock
-from shop.orders.errors import EmptyCartError, OrderNotFoundError
-from shop.orders.models import Order, OrderLine
+from shop.inventory.public import release_stock, reserve_stock, take_stock
+from shop.orders.errors import (
+    EmptyCartError,
+    InvalidTransitionError,
+    OrderNotFoundError,
+)
+from shop.orders.models import Order, OrderLine, OrderStatus
+
+# From each status, the ones that may follow. An empty set is the end of the road.
+TRANSITIONS: dict[OrderStatus, frozenset[OrderStatus]] = {
+    OrderStatus.PENDING: frozenset({OrderStatus.CONFIRMED, OrderStatus.CANCELLED}),
+    OrderStatus.CONFIRMED: frozenset(),
+    OrderStatus.CANCELLED: frozenset(),
+}
 
 
 async def place_order(session: AsyncSession, user_id: UUID) -> Order:
@@ -58,10 +69,43 @@ async def list_orders(session: AsyncSession, user_id: UUID) -> Sequence[Order]:
     return (await session.scalars(query)).all()
 
 
-async def get_order(session: AsyncSession, order_id: UUID, user_id: UUID) -> Order:
+async def get_order(session: AsyncSession, order_id: UUID) -> Order:
     order = await session.get(Order, order_id, options=[selectinload(Order.lines)])
+    if order is None:
+        raise OrderNotFoundError(order_id)
+    return order
+
+
+async def get_own_order(session: AsyncSession, order_id: UUID, user_id: UUID) -> Order:
+    order = await get_order(session, order_id)
     # The same answer for "does not exist" and "is not yours". A different one would
     # confirm that the order exists.
-    if order is None or order.user_id != user_id:
+    if order.user_id != user_id:
         raise OrderNotFoundError(order_id)
+    return order
+
+
+def change_status(order: Order, wanted: OrderStatus) -> None:
+    if wanted not in TRANSITIONS[order.status]:
+        raise InvalidTransitionError(order.status, wanted)
+    order.status = wanted
+
+
+def ordered_quantities(order: Order) -> dict[UUID, int]:
+    return {line.variant_id: line.quantity for line in order.lines}
+
+
+async def confirm_order(session: AsyncSession, order_id: UUID) -> Order:
+    """The store accepts the order, and its pieces leave the warehouse."""
+    order = await get_order(session, order_id)
+    change_status(order, OrderStatus.CONFIRMED)
+    await take_stock(session, ordered_quantities(order))
+    return order
+
+
+async def cancel_order(session: AsyncSession, order_id: UUID) -> Order:
+    """The store rejects the order, and others can buy its pieces."""
+    order = await get_order(session, order_id)
+    change_status(order, OrderStatus.CANCELLED)
+    await release_stock(session, ordered_quantities(order))
     return order
