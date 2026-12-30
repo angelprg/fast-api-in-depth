@@ -100,7 +100,7 @@ How to read the tables:
 | 52 | `52-write-skew` | **Problem:** row locks are not enough | Limit on open orders per customer, broken by two checkouts | 49 |
 | 53 | `53-serializable-isolation` | `SERIALIZABLE` and retrying transactions | The limit holds, with retries on serialization failures | 52 |
 | 54 | `54-duplicate-checkout` | **Problem:** a repeated request creates two orders | Test that sends the same checkout twice | 39 |
-| 55 | `55-idempotency-keys` | Safe retries for `POST` | `Idempotency-Key` on checkout, with the response stored | 54 |
+| 55 | `55-idempotency-keys` | Safe retries for `POST` | `Idempotency-Key` on checkout, stored with the order | 54 |
 
 ## 8. Domain-driven design
 

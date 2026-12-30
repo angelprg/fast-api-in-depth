@@ -2,7 +2,7 @@ from datetime import datetime
 from enum import StrEnum
 from uuid import UUID, uuid7
 
-from sqlalchemy import CheckConstraint, Enum, ForeignKey, Index, func
+from sqlalchemy import CheckConstraint, Enum, ForeignKey, Index, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from shop.database import Base
@@ -16,13 +16,20 @@ class OrderStatus(StrEnum):
 
 class Order(Base):
     __tablename__ = "orders"
-    __table_args__ = (Index(None, "user_id", "id"),)
+    __table_args__ = (
+        Index(None, "user_id", "id"),
+        # The key only has to be unique for each customer. Rows without one never
+        # conflict, because NULL is not equal to NULL.
+        UniqueConstraint("user_id", "idempotency_key"),
+    )
 
     id: Mapped[UUID] = mapped_column(
         primary_key=True, init=False, default_factory=uuid7
     )
     # RESTRICT: whoever has ordered something cannot simply be deleted.
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    # Chosen by the client, to recognize a request that is sent again.
+    idempotency_key: Mapped[str | None] = mapped_column(default=None)
     # Text with a CHECK constraint, like the role of a user.
     status: Mapped[OrderStatus] = mapped_column(
         Enum(
