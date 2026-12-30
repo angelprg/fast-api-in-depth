@@ -1,4 +1,5 @@
 from collections.abc import AsyncIterator
+from functools import partial
 from typing import Annotated
 from uuid import UUID
 
@@ -8,7 +9,7 @@ from fastapi.responses import StreamingResponse
 from shop.catalog import service
 from shop.catalog.dependencies import ExistingProduct, UnchangedProduct, etag
 from shop.catalog.export import export_variants
-from shop.catalog.page_cache import PageCacheDep, ProductPage
+from shop.catalog.page_cache import PageCacheDep
 from shop.catalog.schemas import (
     CategoryCreate,
     CategoryRead,
@@ -111,11 +112,9 @@ async def search_products(
 async def read_product(
     product_id: UUID, session: SessionDep, cache: PageCacheDep
 ) -> Response:
-    page = await cache.get(product_id)
-    if page is None:
-        page = ProductPage.of(await service.get_product(session, product_id))
-        await cache.save(product_id, page)
-    return page.response()
+    # `partial` is the call with its arguments. The cache only makes it if it has to.
+    load = partial(service.get_product, session, product_id)
+    return (await cache.get(product_id, load)).response()
 
 
 @router.patch("/{product_id}", dependencies=[StaffOnly])
@@ -123,10 +122,12 @@ async def update_product(
     product: UnchangedProduct,
     data: ProductUpdate,
     session: SessionDep,
+    cache: PageCacheDep,
     response: Response,
 ) -> ProductRead:
     await service.update_product(session, product, data)
     await session.commit()
+    await cache.forget(product.id, older_than=product.version)
     response.headers["ETag"] = etag(product)
     return ProductRead.model_validate(product)
 
@@ -134,9 +135,13 @@ async def update_product(
 @router.delete(
     "/{product_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[StaffOnly]
 )
-async def delete_product(product: ExistingProduct, session: SessionDep) -> None:
+async def delete_product(
+    product: ExistingProduct, session: SessionDep, cache: PageCacheDep
+) -> None:
     await service.delete_product(session, product)
     await session.commit()
+    # There is no newer version, but the last one is outdated as well.
+    await cache.forget(product.id, older_than=product.version + 1)
 
 
 @router.post(
@@ -145,10 +150,14 @@ async def delete_product(product: ExistingProduct, session: SessionDep) -> None:
     dependencies=[StaffOnly],
 )
 async def add_variant(
-    product: ExistingProduct, data: VariantCreate, session: SessionDep
+    product: ExistingProduct,
+    data: VariantCreate,
+    session: SessionDep,
+    cache: PageCacheDep,
 ) -> VariantRead:
     variant = await service.add_variant(session, product, data)
     await session.commit()
+    await cache.forget(product.id, older_than=product.version)
     return VariantRead.model_validate(variant)
 
 
@@ -158,7 +167,11 @@ async def add_variant(
     dependencies=[StaffOnly],
 )
 async def remove_variant(
-    product: ExistingProduct, variant_id: UUID, session: SessionDep
+    product: ExistingProduct,
+    variant_id: UUID,
+    session: SessionDep,
+    cache: PageCacheDep,
 ) -> None:
     await service.remove_variant(session, product, variant_id)
     await session.commit()
+    await cache.forget(product.id, older_than=product.version)
