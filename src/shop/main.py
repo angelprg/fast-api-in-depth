@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from shop import health
@@ -18,6 +19,11 @@ from shop.users.router import router as user_router
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Build the application. Tests pass their own settings; the server passes none."""
     config = settings or Settings()
+    # Connects with the first command. The timeout keeps a login from waiting long if
+    # Redis does not answer.
+    redis = Redis.from_url(
+        str(config.redis_url), socket_connect_timeout=1, socket_timeout=1
+    )
 
     # Runs once per process: up to `yield` before the first request, the rest at
     # shutdown.
@@ -28,6 +34,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # used. That hidden query does not work in async code, so it is turned off.
         app.state.sessions = async_sessionmaker(engine, expire_on_commit=False)
         yield
+        await redis.aclose()
         await engine.dispose()
 
     app = FastAPI(
@@ -39,7 +46,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     app.state.settings = config
-    app.state.login_limiter = LoginLimiter()
+    app.state.login_limiter = LoginLimiter(redis)
 
     app.add_middleware(
         CORSMiddleware,

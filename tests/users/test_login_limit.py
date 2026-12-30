@@ -1,8 +1,9 @@
+from collections.abc import Callable
+
 import pytest
-from conftest import build_app
 from fastapi import FastAPI
 from httpx2 import ASGITransport, AsyncClient, Response
-from sqlalchemy.ext.asyncio import AsyncConnection
+from redis.asyncio import Redis
 
 from shop.users.login_limit import MAX_ATTEMPTS, WINDOW_SECONDS, LoginLimiter
 
@@ -45,25 +46,35 @@ async def test_a_successful_login_starts_the_count_again(client: AsyncClient) ->
         assert (await log_in(client, ANA["password"])).status_code == 200
 
 
-async def test_the_limit_ends_after_a_while(app: FastAPI, client: AsyncClient) -> None:
-    now = 1000.0
-    app.state.login_limiter = LoginLimiter(clock=lambda: now)
+async def test_the_limit_ends_when_redis_deletes_the_counter(
+    client: AsyncClient, redis: Redis
+) -> None:
     for _ in range(MAX_ATTEMPTS + 1):
         await log_in(client)
+    [counter] = await redis.keys("login-attempts:*")
+    assert 0 < await redis.ttl(counter) <= WINDOW_SECONDS
 
-    now += WINDOW_SECONDS
+    await redis.expire(counter, 0)
 
     assert (await log_in(client, ANA["password"])).status_code == 200
 
 
-@pytest.mark.xfail(strict=True, reason="Each process counts alone. Step 36 fixes this.")
 async def test_the_limit_holds_across_two_processes(
-    client: AsyncClient, connection: AsyncConnection
+    client: AsyncClient, build_app: Callable[[], FastAPI]
 ) -> None:
-    # Two applications that share a database, like two processes behind one address.
-    transport = ASGITransport(app=build_app(connection))
+    transport = ASGITransport(app=build_app())
     async with AsyncClient(transport=transport, base_url="http://test") as second:
         for _ in range(MAX_ATTEMPTS):
             await log_in(client)
 
         assert (await log_in(second)).status_code == 429
+
+
+async def test_people_can_log_in_while_redis_is_down(
+    app: FastAPI, client: AsyncClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    # Nothing listens on port 1.
+    app.state.login_limiter = LoginLimiter(Redis.from_url("redis://127.0.0.1:1"))
+
+    assert (await log_in(client, ANA["password"])).status_code == 200
+    assert "Cannot count login attempts" in caplog.text
