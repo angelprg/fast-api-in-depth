@@ -1,7 +1,8 @@
 from datetime import datetime
 from uuid import UUID, uuid7
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, func
+from sqlalchemy import CheckConstraint, Computed, ForeignKey, Index, func
+from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from shop.database import Base
@@ -17,12 +18,22 @@ class Category(Base):
     slug: Mapped[str] = mapped_column(unique=True)
 
 
+# The words of a product. Weight A marks those from the name as more important than
+# those from the description, which get B.
+SEARCH_VECTOR = (
+    "setweight(to_tsvector('english', name), 'A') || "
+    "setweight(to_tsvector('english', description), 'B')"
+)
+
+
 class Product(Base):
     __tablename__ = "products"
     # The order of the columns matters: first what a query fixes, then what it sorts by.
     __table_args__ = (
         Index(None, "category_id", "id"),
         Index(None, "name", "id"),
+        # GIN lists, for every word, the products that contain it.
+        Index(None, "search_vector", postgresql_using="gin"),
     )
 
     # `init=False` keeps a column out of the constructor. The key is created in Python,
@@ -39,6 +50,15 @@ class Product(Base):
     )
     # PostgreSQL fills this in, so every process uses the same clock.
     created_at: Mapped[datetime] = mapped_column(init=False, server_default=func.now())
+    # PostgreSQL calculates this whenever a row is written, so it is never outdated. It
+    # only serves the search. `deferred` leaves it out when products are loaded.
+    search_vector: Mapped[str] = mapped_column(
+        TSVECTOR,
+        Computed(SEARCH_VECTOR, persisted=True),
+        init=False,
+        deferred=True,
+        deferred_raiseload=True,
+    )
 
     # Not columns. `lazy="raise"` forbids loading them one by one: every query states
     # what it needs, or fails with a clear error.
