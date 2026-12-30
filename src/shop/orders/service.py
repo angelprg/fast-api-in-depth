@@ -70,8 +70,12 @@ async def list_orders(session: AsyncSession, user_id: UUID) -> Sequence[Order]:
     return (await session.scalars(query)).all()
 
 
-async def get_order(session: AsyncSession, order_id: UUID) -> Order:
-    order = await session.get(Order, order_id, options=[selectinload(Order.lines)])
+async def get_order(
+    session: AsyncSession, order_id: UUID, *, lock: bool = False
+) -> Order:
+    order = await session.get(
+        Order, order_id, options=[selectinload(Order.lines)], with_for_update=lock
+    )
     if order is None:
         raise OrderNotFoundError(order_id)
     return order
@@ -110,7 +114,7 @@ def ordered_quantities(order: Order) -> dict[UUID, int]:
 
 async def confirm_order(session: AsyncSession, order_id: UUID) -> Order:
     """The store accepts the order, and its pieces leave the warehouse."""
-    order = await get_order(session, order_id)
+    order = await get_order(session, order_id, lock=True)
     change_status(order, OrderStatus.CONFIRMED)
     await take_stock(session, ordered_quantities(order))
     return order
@@ -118,7 +122,7 @@ async def confirm_order(session: AsyncSession, order_id: UUID) -> Order:
 
 async def cancel_order(session: AsyncSession, order_id: UUID) -> Order:
     """The store rejects the order, and others can buy its pieces."""
-    order = await get_order(session, order_id)
+    order = await get_order(session, order_id, lock=True)
     change_status(order, OrderStatus.CANCELLED)
     await release_stock(session, ordered_quantities(order))
     return order

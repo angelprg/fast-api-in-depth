@@ -1,10 +1,12 @@
 import asyncio
 
 import async_primer
+import deadlock
 import email_clients
 import endpoint_threads
 import task_groups
 from fastapi.testclient import TestClient
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 
 def test_awaiting_in_sequence_finishes_one_before_starting_the_next() -> None:
@@ -48,3 +50,13 @@ async def test_only_a_task_group_stops_the_others_when_one_fails() -> None:
 
     assert gathered == ["we handle the error of A", "B finishes"]
     assert grouped == ["B is cancelled", "we handle the error of A"]
+
+
+async def test_locking_in_the_same_order_prevents_a_deadlock(
+    engine: AsyncEngine,
+) -> None:
+    crossed = await deadlock.main(engine, "AB", "BA")
+    same = await deadlock.main(engine, "AB", "AB")
+
+    assert sum("deadlock detected" in result for result in crossed) == 1
+    assert same == ["Ana succeeds", "Ben succeeds"]
