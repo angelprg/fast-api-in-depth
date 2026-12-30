@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     # The mail server. The default is the test server in compose.yaml.
     smtp_host: str = "127.0.0.1"
     smtp_port: int = 1025
+    # For all the emails of one order together.
+    mail_timeout: timedelta = timedelta(seconds=5)
     mail_from: EmailStr = "shop@example.com"
     # Where the store receives its orders.
     store_email: EmailStr = "orders@example.com"

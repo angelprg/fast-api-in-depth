@@ -38,15 +38,17 @@ class EmailMessenger:
             "We have received your order",
             f"Thank you for your order {message.order_id}.\n\n{text}\n",
         )
+        limit = self.settings.mail_timeout.total_seconds()
         failed = False
         try:
-            # The block ends when both tasks have. If one fails, the other is cancelled.
-            async with asyncio.TaskGroup() as tasks:
+            # The outer block limits the time. The inner one ends when both tasks have,
+            # and if one of them fails, it cancels the other.
+            async with asyncio.timeout(limit), asyncio.TaskGroup() as tasks:
                 tasks.create_task(to_store)
                 tasks.create_task(to_customer)
         # Both may fail, so the errors arrive in a group, and `except*` (Python 3.11)
         # looks inside it.
-        except* MessengerError:
+        except* MessengerError, TimeoutError:
             failed = True
         # The callers expect one ordinary error. Raised in the `except*` block above, it
         # would be wrapped in a group again.
