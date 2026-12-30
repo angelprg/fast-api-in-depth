@@ -1,0 +1,32 @@
+import asyncio
+
+import async_primer
+import endpoint_threads
+from fastapi.testclient import TestClient
+
+
+def test_awaiting_in_sequence_finishes_one_before_starting_the_next() -> None:
+    log: list[str] = []
+    asyncio.run(async_primer.one_after_another(log))
+    assert log == ["A starts", "A ends", "B starts", "B ends"]
+
+
+def test_tasks_overlap_while_they_wait() -> None:
+    log: list[str] = []
+    asyncio.run(async_primer.at_the_same_time(log))
+    assert log[:2] == ["A starts", "B starts"]
+
+
+def test_a_blocking_call_keeps_other_tasks_from_starting() -> None:
+    log: list[str] = []
+    asyncio.run(async_primer.at_the_same_time_but_blocking(log))
+    assert log == ["A starts", "A ends", "B starts", "B ends"]
+
+
+def test_a_plain_def_endpoint_runs_outside_the_event_loop_thread() -> None:
+    # Inside `with`, the client keeps one event loop for all requests.
+    with TestClient(endpoint_threads.app) as client:
+        event_loop = client.get("/async-def").json()
+
+        assert client.get("/async-def").json() == event_loop
+        assert client.get("/def").json() != event_loop

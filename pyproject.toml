@@ -35,13 +35,16 @@ extend-select = [
 ]
 
 [tool.mypy]
-files = ["src", "tests"]
+files = ["src", "tests", "examples"]
+mypy_path = "examples"
 strict = true
 # Teaches mypy about constructor arguments that Pydantic adds, such as `_env_file`.
 plugins = ["pydantic.mypy"]
 
 [tool.pytest]
 testpaths = ["tests"]
+# Lets the tests import the example scripts, which are not part of the package.
+pythonpath = ["examples"]
 # Turns typos in markers or settings, and `xfail` tests that pass, into errors.
 strict = true
 # A deprecation warning is the first sign that an upgrade will break something.
