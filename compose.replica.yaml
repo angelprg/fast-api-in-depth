@@ -1,0 +1,53 @@
+# Adds a second PostgreSQL server that follows the first one, and answers visitors who
+# only look around. Compose merges this file with the main one if both are named:
+#
+#     export COMPOSE_FILE=compose.yaml:compose.replica.yaml
+services:
+  api:
+    environment:
+      SHOP_REPLICA_URL: postgresql+asyncpg://shop:shop@replica:5432/shop
+    depends_on:
+      replica:
+        condition: service_healthy
+
+  db:
+    command:
+      - postgres
+      - -c
+      - random_page_cost=1.1
+      - -c
+      - hba_file=/etc/shop/pg_hba.conf
+      # Changes are kept this long for a replica that was away. After more, it needs a
+      # new copy of everything.
+      - -c
+      - wal_keep_size=512MB
+    volumes:
+      - ./replica/pg_hba.conf:/etc/shop/pg_hba.conf:ro
+
+  replica:
+    image: postgres:18.7
+    user: postgres
+    entrypoint: ["/etc/shop/start.sh"]
+    command:
+      - -c
+      - random_page_cost=1.1
+      # Waits before it repeats a change. Only to make visible what otherwise takes
+      # milliseconds: REPLICA_DELAY=10s docker compose up --detach replica
+      - -c
+      - recovery_min_apply_delay=${REPLICA_DELAY:-0}
+    environment:
+      PGPASSWORD: shop
+    volumes:
+      - ./replica/start.sh:/etc/shop/start.sh:ro
+      - replica-data:/var/lib/postgresql
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=shop"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  replica-data:

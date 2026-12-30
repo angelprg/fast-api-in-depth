@@ -22,7 +22,7 @@ from shop.catalog.schemas import (
     VariantCreate,
     VariantRead,
 )
-from shop.database import SessionDep, StreamingSessionDep
+from shop.database import ReadingSessionDep, SessionDep, StreamingSessionDep
 from shop.pagination import Page
 from shop.users.dependencies import StaffOnly
 
@@ -38,7 +38,7 @@ async def create_category(data: CategoryCreate, session: SessionDep) -> Category
 
 
 @category_router.get("")
-async def list_categories(session: SessionDep) -> list[CategoryRead]:
+async def list_categories(session: ReadingSessionDep) -> list[CategoryRead]:
     categories = await service.list_categories(session)
     return [CategoryRead.model_validate(category) for category in categories]
 
@@ -63,7 +63,7 @@ async def create_product(
 
 @router.get("")
 async def list_products(
-    session: SessionDep, filters: Annotated[ProductQuery, Query()]
+    session: ReadingSessionDep, filters: Annotated[ProductQuery, Query()]
 ) -> Page[ProductRead]:
     products, next_cursor = await service.list_products(session, filters)
     return Page(
@@ -98,7 +98,7 @@ async def export_prices(session: StreamingSessionDep) -> AsyncIterator[str]:
 # matches, and would otherwise read "search" as a product id.
 @router.get("/search")
 async def search_products(
-    session: SessionDep, search: Annotated[SearchQuery, Query()]
+    session: ReadingSessionDep, search: Annotated[SearchQuery, Query()]
 ) -> SearchResults:
     products = await service.search_products(session, search)
     return SearchResults(

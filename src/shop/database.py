@@ -6,6 +6,7 @@ from datetime import datetime
 from typing import Annotated, ClassVar
 
 from fastapi import Depends, Request
+from pydantic import PostgresDsn
 from sqlalchemy import DateTime, Dialect, Integer, MetaData, TypeDecorator
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.ext.asyncio import (
@@ -21,10 +22,12 @@ from shop.errors import BusyError, ShopError
 from shop.values import Money, Quantity
 
 
-def create_engine(settings: Settings, process: str) -> AsyncEngine:
-    """Each process has one engine, and with it a connection pool of its own."""
+def create_engine(
+    settings: Settings, process: str, url: PostgresDsn | None = None
+) -> AsyncEngine:
+    """Each process has one engine per server, with a connection pool of its own."""
     return create_async_engine(
-        str(settings.database_url),
+        str(url or settings.database_url),
         pool_size=settings.database_pool_size,
         max_overflow=settings.database_max_overflow,
         pool_timeout=settings.database_pool_timeout.total_seconds(),
@@ -129,9 +132,32 @@ async def get_session(sessions: SessionsDep) -> AsyncIterator[AsyncSession]:
         yield session
 
 
+def get_reading_sessions(request: Request, sessions: SessionsDep) -> SessionFactory:
+    """The replica, if there is one, and if nobody can notice that it is behind.
+
+    Whoever sends a token may have changed something just now, and expects to see it.
+    """
+    replica: SessionFactory | None = request.app.state.replica_sessions
+    if replica is None or "Authorization" in request.headers:
+        return sessions
+    return replica
+
+
+async def get_reading_session(
+    sessions: Annotated[SessionFactory, Depends(get_reading_sessions)],
+) -> AsyncIterator[AsyncSession]:
+    async with sessions() as session:
+        yield session
+
+
 # `scope="function"` closes the session when the endpoint returns. By default that
 # happens after the response is sent, so a slow client would keep a connection busy.
 SessionDep = Annotated[AsyncSession, Depends(get_session, scope="function")]
+
+# For endpoints that only read, and whose answer may be a moment old.
+ReadingSessionDep = Annotated[
+    AsyncSession, Depends(get_reading_session, scope="function")
+]
 
 # For endpoints with `yield`. They return before they have produced anything, and
 # `SessionDep` would be closed by then. Using a closed session silently opens it again,
