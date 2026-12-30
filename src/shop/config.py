@@ -101,11 +101,24 @@ class Settings(BaseSettings):
     jwt_secret: Annotated[SecretStr, Field(min_length=32)] = Field(
         default_factory=lambda: SecretStr(secrets.token_urlsafe(32))
     )
+    # How many API processes there are. Uvicorn reads the same variable, so this one has
+    # no prefix.
+    web_concurrency: PositiveInt = Field(1, validation_alias="WEB_CONCURRENCY")
     access_token_lifetime: timedelta = timedelta(minutes=15)
     # How long somebody stays logged in at most.
     refresh_token_lifetime: timedelta = timedelta(days=30)
     # Websites whose scripts may use this API from a browser. None by default.
     cors_origins: list[str] = []
+
+    @model_validator(mode="after")
+    def processes_share_one_secret(self) -> Self:
+        # `model_fields_set` contains what was given, and not what is a default.
+        if self.web_concurrency > 1 and "jwt_secret" not in self.model_fields_set:
+            raise ValueError(
+                "jwt_secret is required with several processes, because each would"
+                " otherwise invent its own and reject the logins of the others"
+            )
+        return self
 
     @model_validator(mode="after")
     def webhooks_need_a_secret(self) -> Self:

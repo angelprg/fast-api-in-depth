@@ -30,3 +30,15 @@ def test_documentation_can_be_turned_off() -> None:
     assert client.get("/health").status_code == 200
     assert client.get("/docs").status_code == 404
     assert client.get("/openapi.json").status_code == 404
+
+
+def test_several_processes_need_a_common_secret(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("WEB_CONCURRENCY", "2")
+
+    with pytest.raises(ValidationError, match="jwt_secret is required"):
+        Settings(_env_file=None)
+
+    monkeypatch.setenv("SHOP_JWT_SECRET", "x" * 32)
+    assert Settings(_env_file=None).web_concurrency == 2

@@ -49,7 +49,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # shutdown.
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        engine = create_engine(config)
+        engine = create_engine(config, "api")
         trace_queries(engine)
         app.state.sessions = create_sessions(engine)
         # The same connection pool, but with stricter transactions.
