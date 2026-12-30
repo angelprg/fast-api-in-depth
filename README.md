@@ -432,6 +432,12 @@ Then use the "Authorize" button on the same page. The user name is the email add
 | [71: Live order updates](https://github.com/angelprg/fast-api-in-depth/pull/71) | `71-order-events` | Server-sent events, publish/subscribe in Redis, and one subscription for all customers |
 | [72: Webhooks](https://github.com/angelprg/fast-api-in-depth/pull/72) | `72-webhooks` | Signed requests to other systems, thin messages, and the receiver's side |
 
+### 11. Observability
+
+| Pull request | Branch | What it teaches |
+|---|---|---|
+| [73: Structured logging](https://github.com/angelprg/fast-api-in-depth/pull/73) | `73-structured-logging` | Context variables, a pure ASGI middleware, and one id from the request to its jobs |
+
 ## License
 
 [MIT](LICENSE)
