@@ -70,7 +70,7 @@ git switch main && git pull
 
 ## Architecture
 
-The project is an installable Python package named `shop`, in `src/shop`. It is a modular monolith: one application, divided into modules that may only use the public parts of each other. Docker Compose runs it together with PostgreSQL, Redis and Mailpit, a mail server for testing.
+The project is an installable Python package named `shop`, in `src/shop`. It is a modular monolith: one application, divided into modules that may only use the public parts of each other. It runs as two kinds of processes: the API answers requests, and a worker does everything that can wait. Docker Compose starts them together with PostgreSQL, Redis and Mailpit, a mail server for testing.
 
 ```mermaid
 flowchart LR
@@ -82,7 +82,6 @@ flowchart LR
         orders -->|contents| cart
         orders -->|names and prices| catalog
         orders -->|reserve| inventory
-        notifications[notifications module] -->|implements its port| orders
         app --> cart[cart module]
         cart -->|names and prices| catalog
         cart -->|what is available?| inventory
@@ -93,6 +92,10 @@ flowchart LR
         inventory -->|who is calling?| users
     end
 
+    subgraph worker [Worker process]
+        jobs[Jobs] --> notifications[notifications module]
+    end
+
     migrate[Migrations, run once at the start] --> postgres
     catalog --> postgres[(PostgreSQL)]
     orders --> postgres
@@ -101,6 +104,9 @@ flowchart LR
     inventory --> postgres
     users --> postgres
     users -->|login attempts| redis[(Redis)]
+    orders -->|new jobs| redis
+    redis -->|next job| jobs
+    jobs -->|read the order| postgres
 ```
 
 **Catalog.** Products belong to a category, and have variants, such as sizes, with a SKU and a price. The product list can be filtered by category and price, sorted, and read page by page. A full-text search finds products by their words. Everybody can look at the catalog, but only accounts with the staff role can change it.
@@ -109,7 +115,7 @@ flowchart LR
 
 **Cart.** Each customer has one cart. It shows current prices and warns when there are not enough pieces, but it does not reserve anything.
 
-**Orders.** Placing an order copies the names and prices from the catalog, reserves the pieces and empties the cart, all in one transaction. The customer gets an answer at once, and afterwards the store and the customer receive an email. If that fails, the order is valid all the same, but the store only finds out from the log. Topic 9 of the tutorial changes that. Mailpit catches it, and shows it at <http://127.0.0.1:8025>. The staff then confirm the order, which takes the pieces out of the warehouse, or cancel it, which makes them available again. A customer can have at most three orders that the store has not confirmed yet. Locks on the stock rows make sure that no piece is sold twice.
+**Orders.** Placing an order copies the names and prices from the catalog, reserves the pieces and empties the cart, all in one transaction. The API then puts a job into a queue in Redis, and a worker process tells the store and the customer by email. If the API stops, the job is still there. Mailpit catches the emails, and shows them at <http://127.0.0.1:8025>. The staff then confirm the order, which takes the pieces out of the warehouse, or cancel it, which makes them available again. A customer can have at most three orders that the store has not confirmed yet. Locks on the stock rows make sure that no piece is sold twice.
 
 **Users.** People can register with an email address and a password, log in, stay logged in, and log out. Repeated attempts to log in are limited.
 
@@ -117,6 +123,7 @@ flowchart LR
 |---|---|
 | `src/shop/main.py` | Builds the FastAPI application |
 | `src/shop/health.py` | The health endpoint |
+| `src/shop/jobs.py` | The job queue: what the API puts in, and what the workers do |
 | `src/shop/config.py` | Settings, read from environment variables |
 | `src/shop/database.py` | The base of all models, and a database session per request |
 | `src/shop/errors.py` | Turns every error into the same response format |
@@ -136,8 +143,8 @@ flowchart LR
 | `load_tests/` | Simulated customers, for measurements with Locust |
 | `tests/` | The test suite, run with pytest |
 | `.github/workflows/ci.yml` | The checks GitHub runs on every pull request |
-| `Dockerfile` | Builds the image that runs the API |
-| `compose.yaml` | Starts the API, PostgreSQL, Redis and a mail server together |
+| `Dockerfile` | Builds the image that runs the API and the worker |
+| `compose.yaml` | Starts the API, the worker, PostgreSQL, Redis and a mail server together |
 | `pyproject.toml` | Project metadata, dependencies, and build and tool settings |
 | `uv.lock` | The exact version of every dependency |
 | `.python-version` | The Python version uv uses for this project |
@@ -176,6 +183,12 @@ Start the API. `--reload` restarts it whenever a file changes:
 uv run uvicorn --factory shop.main:create_app --reload
 ```
 
+Start a worker in another terminal. Without it, orders work, but nobody receives an email until a worker runs:
+
+```bash
+uv run taskiq worker shop.jobs:create_broker --workers 1
+```
+
 Open <http://127.0.0.1:8000/docs> for the interactive documentation, or call the API from another terminal:
 
 ```bash
@@ -190,7 +203,7 @@ uv run pytest
 
 ### Running in Docker
 
-This needs only Docker, not uv. Build the image, start PostgreSQL, Redis and the mail server, run the migrations and start the API:
+This needs only Docker, not uv. Build the image, start PostgreSQL, Redis and the mail server, run the migrations and start the API and the worker:
 
 ```bash
 docker compose up --build --detach --wait
