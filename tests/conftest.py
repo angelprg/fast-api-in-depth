@@ -1,6 +1,7 @@
 """Fixtures for tests that use PostgreSQL. pytest makes them available to every test."""
 
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
+from uuid import uuid7
 
 import pytest
 from alembic import command
@@ -24,7 +25,7 @@ from shop.database import get_session
 from shop.inventory.models import StockItem
 from shop.main import create_app
 from shop.orders.errors import MessengerError
-from shop.orders.ports import OrderMessage
+from shop.orders.ports import MessageLine, OrderMessage
 from shop.users.dependencies import require_staff
 from shop.users.models import User
 from shop.users.tokens import create_access_token
@@ -147,6 +148,14 @@ def app(build_app: Callable[[], FastAPI]) -> FastAPI:
 def everybody_is_staff(app: FastAPI) -> None:
     """For tests that are not about permissions. See tests/test_permissions.py."""
     app.dependency_overrides[require_staff] = lambda: None
+
+
+ORDER_MESSAGE = OrderMessage(
+    order_id=uuid7(),
+    customer_email="ana@example.com",
+    lines=[MessageLine("SHIRT-M", "Shirt, Size M", 2, 3998)],
+    total_minor=3998,
+)
 
 
 class FakeMessenger:
