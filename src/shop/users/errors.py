@@ -1,6 +1,26 @@
-from shop.errors import ConflictError
+from collections.abc import Mapping
+from http import HTTPStatus
+
+from shop.errors import ConflictError, ShopError
 
 
 class EmailTakenError(ConflictError):
     def __init__(self) -> None:
         super().__init__("There is already an account with this email address.")
+
+
+class UnauthorizedError(ShopError):
+    status = HTTPStatus.UNAUTHORIZED
+    # HTTP requires every 401 to say how to log in.
+    headers: Mapping[str, str] = {"WWW-Authenticate": "Bearer"}
+
+
+class WrongCredentialsError(UnauthorizedError):
+    def __init__(self) -> None:
+        # Does not say which of the two is wrong, and so not who has an account.
+        super().__init__("The email address or the password is wrong.")
+
+
+class InvalidTokenError(UnauthorizedError):
+    def __init__(self) -> None:
+        super().__init__("The token is not valid or has expired.")

@@ -18,7 +18,11 @@ services:
       # Only this machine can connect. Without 127.0.0.1, Docker opens the port to the
       # whole network.
       - "127.0.0.1:8000:8000"
-    environment: *database
+    environment:
+      # `<<` copies the entries of another block.
+      <<: *database
+      # For this laptop only. A real secret never belongs in a repository.
+      SHOP_JWT_SECRET: not-a-secret-just-for-local-development
     depends_on:
       migrate:
         condition: service_completed_successfully

@@ -1,5 +1,6 @@
 """One format for every error the API returns: Problem Details (RFC 9457)."""
 
+from collections.abc import Mapping
 from http import HTTPStatus
 from typing import Any
 
@@ -14,6 +15,7 @@ class ShopError(Exception):
     """A rule of the shop was broken. Modules raise subclasses with a clear message."""
 
     status = HTTPStatus.BAD_REQUEST
+    headers: Mapping[str, str] = {}
 
 
 class NotFoundError(ShopError):
@@ -60,7 +62,7 @@ def problem_response(
 
 
 def handle_shop_error(request: Request, error: ShopError) -> ProblemResponse:
-    return problem_response(error.status, str(error))
+    return problem_response(error.status, str(error), headers=dict(error.headers))
 
 
 def handle_http_exception(request: Request, error: HTTPException) -> ProblemResponse:

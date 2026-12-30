@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, SecretStr
@@ -23,3 +23,12 @@ class UserRead(BaseModel):
     id: UUID
     email: str
     created_at: datetime
+
+
+class AccessToken(BaseModel):
+    """The field names come from the OAuth2 standard."""
+
+    access_token: str
+    token_type: Literal["bearer"] = "bearer"
+    # In seconds.
+    expires_in: int

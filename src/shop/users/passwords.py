@@ -2,6 +2,8 @@ from anyio import to_thread
 from pwdlib import PasswordHash
 
 password_hash = PasswordHash.recommended()
+# Belongs to nobody. It gives a login with an unknown address something to check.
+DUMMY_HASH = password_hash.hash("nobody has this password")
 
 
 async def hash_password(password: str) -> str:
