@@ -5,6 +5,8 @@ services:
     image: shop
     command: ["alembic", "upgrade", "head"]
     environment: &addresses
+      # One JSON object in each line. `docker compose logs --no-log-prefix` shows only these.
+      SHOP_LOG_FORMAT: json
       # Inside the Compose network, a service is reachable by its name.
       SHOP_DATABASE_URL: postgresql+asyncpg://shop:shop@db:5432/shop
       SHOP_REDIS_URL: redis://redis:6379/0

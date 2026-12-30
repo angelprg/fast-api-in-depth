@@ -13,11 +13,13 @@ from shop.config import Settings
 from shop.database import create_engine, create_sessions
 from shop.errors import PROBLEM_RESPONSES, add_error_handlers
 from shop.inventory.router import router as stock_router
+from shop.logs import configure_logging
 from shop.media.router import router as image_router
 from shop.media.storage import connect_storage
 from shop.notifications.webhooks import documentation as webhook_documentation
 from shop.orders.live import LiveUpdates
 from shop.orders.router import router as order_router
+from shop.request_log import RequestLog
 from shop.users.login_limit import LoginLimiter
 from shop.users.router import auth_router
 from shop.users.router import router as user_router
@@ -26,6 +28,9 @@ from shop.users.router import router as user_router
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Build the application. Tests pass their own settings; the server passes none."""
     config = settings or Settings()
+    if settings is None:
+        # Only as a server. In tests, pytest collects the log.
+        configure_logging(config)
     # Connects with the first command. The timeout keeps a login from waiting long if
     # Redis does not answer.
     redis = Redis.from_url(
@@ -75,10 +80,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
         allow_headers=["Authorization", "Content-Type", "If-Match", "Idempotency-Key"],
         # Scripts can only read a few headers of an answer, unless we name others.
-        expose_headers=["ETag"],
+        expose_headers=["ETag", "X-Request-ID"],
         # Browsers send no cookies along. Our tokens travel in a header instead.
         allow_credentials=False,
     )
+    # Added last, so it is the outermost, and sees what all others answer.
+    app.add_middleware(RequestLog)
     add_error_handlers(app)
     app.include_router(health.router)
     app.include_router(category_router)

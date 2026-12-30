@@ -135,6 +135,7 @@ flowchart LR
 | `src/shop/main.py` | Builds the FastAPI application |
 | `src/shop/health.py` | The health endpoint |
 | `src/shop/jobs.py` | The job queue: what goes in, and what the workers do |
+| `src/shop/logs.py`, `src/shop/request_log.py` | The log of all processes, with an id for each request |
 | `src/shop/relay.py` | Carries events from the database to the queue and to the API processes |
 | `src/shop/retries.py` | What happens to jobs that fail |
 | `src/shop/retry_failed_jobs.py` | Gives the jobs that were put aside another chance |
@@ -430,6 +431,12 @@ Then use the "Authorize" button on the same page. The user name is the email add
 | [70: Streaming export](https://github.com/angelprg/fast-api-in-depth/pull/70) | `70-streaming-export` | Generators, server-side cursors, and who closes the session when a client hangs up |
 | [71: Live order updates](https://github.com/angelprg/fast-api-in-depth/pull/71) | `71-order-events` | Server-sent events, publish/subscribe in Redis, and one subscription for all customers |
 | [72: Webhooks](https://github.com/angelprg/fast-api-in-depth/pull/72) | `72-webhooks` | Signed requests to other systems, thin messages, and the receiver's side |
+
+### 11. Observability
+
+| Pull request | Branch | What it teaches |
+|---|---|---|
+| [73: Structured logging](https://github.com/angelprg/fast-api-in-depth/pull/73) | `73-structured-logging` | Context variables, a pure ASGI middleware, and one id from the request to its jobs |
 
 ## License
 

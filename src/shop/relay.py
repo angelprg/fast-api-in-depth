@@ -11,6 +11,7 @@ from redis.asyncio import Redis
 from shop.config import Settings
 from shop.database import create_engine, create_sessions
 from shop.jobs import JobQueue, create_broker
+from shop.logs import configure_logging
 from shop.orders.events import Event
 from shop.orders.live import LiveUpdates
 from shop.orders.outbox import publish_saved_events
@@ -50,5 +51,6 @@ async def run(settings: Settings) -> None:
 
 
 if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO)
-    asyncio.run(run(Settings()))
+    settings = Settings()
+    configure_logging(settings)
+    asyncio.run(run(settings))

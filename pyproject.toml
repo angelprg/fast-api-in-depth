@@ -96,6 +96,7 @@ name = "Layers of the application"
 type = "layers"
 layers = [
     "shop.main | shop.relay | shop.retry_failed_jobs",
+    "shop.request_log",
     # Puts jobs into the queue, and does them in the workers.
     "shop.jobs",
     "shop.models",
@@ -105,6 +106,7 @@ layers = [
     "shop.catalog | shop.inventory",
     "shop.users",
     "shop.database : shop.pagination : shop.errors : shop.retries : shop.values",
+    "shop.logs",
     "shop.config",
 ]
 
