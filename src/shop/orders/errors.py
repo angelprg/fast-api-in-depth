@@ -27,3 +27,10 @@ class MessengerError(ShopError):
 
     def __init__(self) -> None:
         super().__init__("The store cannot be reached. Please try again later.")
+
+
+class TooManyOpenOrdersError(ConflictError):
+    def __init__(self, limit: int) -> None:
+        super().__init__(
+            f"You already have {limit} orders that the store has not confirmed yet."
+        )

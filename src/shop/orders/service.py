@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -12,6 +12,7 @@ from shop.orders.errors import (
     EmptyCartError,
     InvalidTransitionError,
     OrderNotFoundError,
+    TooManyOpenOrdersError,
 )
 from shop.orders.models import Order, OrderLine, OrderStatus
 from shop.orders.ports import MessageLine, OrderMessage
@@ -24,12 +25,28 @@ TRANSITIONS: dict[OrderStatus, frozenset[OrderStatus]] = {
 }
 
 
+# Reserved pieces are not available to others, so nobody may block too many of them.
+MAX_OPEN_ORDERS = 3
+
+
+async def check_open_orders(session: AsyncSession, user_id: UUID) -> None:
+    """Not safe yet when a customer places two orders at once. See step 53."""
+    query = (
+        select(func.count())
+        .select_from(Order)
+        .where(Order.user_id == user_id, Order.status == OrderStatus.PENDING)
+    )
+    if (await session.scalar(query) or 0) >= MAX_OPEN_ORDERS:
+        raise TooManyOpenOrdersError(MAX_OPEN_ORDERS)
+
+
 async def place_order(session: AsyncSession, user_id: UUID) -> Order:
     """Turn the cart into an order. All of it succeeds, or nothing happens.
 
     Every step uses the same session, and so the same transaction. If one of them
     fails, nobody commits, and PostgreSQL discards the others.
     """
+    await check_open_orders(session, user_id)
     quantities = await cart_contents(session, user_id)
     if not quantities:
         raise EmptyCartError
