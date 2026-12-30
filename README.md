@@ -361,6 +361,12 @@ Then use the "Authorize" button on the same page. The user name is the email add
 | [58: Repositories and a unit of work](https://github.com/angelprg/fast-api-in-depth/pull/58) | `58-repositories-and-unit-of-work` | Separating rules from queries, and when that is not worth it |
 | [59: Domain events](https://github.com/angelprg/fast-api-in-depth/pull/59) | `59-domain-events` | Recording what happened, and reacting only after the commit |
 
+### 9. Background work
+
+| Pull request | Branch | What it teaches |
+|---|---|---|
+| [60: Background tasks](https://github.com/angelprg/fast-api-in-depth/pull/60) | `60-background-tasks` | `BackgroundTasks`: what they do, and what they do not do |
+
 ## License
 
 [MIT](LICENSE)
