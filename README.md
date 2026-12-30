@@ -70,7 +70,7 @@ git switch main && git pull
 
 ## Architecture
 
-The project is an installable Python package named `shop`, in `src/shop`. Uvicorn, a web server, passes each request to a FastAPI application. Docker Compose can start the API together with PostgreSQL. Products can be created, listed, read, changed and deleted, and belong to a category. Each product has variants, such as sizes, with a SKU and a price. The product list can be filtered by category and price, and sorted.
+The project is an installable Python package named `shop`, in `src/shop`. Uvicorn, a web server, passes each request to a FastAPI application. Docker Compose can start the API together with PostgreSQL. Products can be created, listed, read, changed and deleted, and belong to a category. Each product has variants, such as sizes, with a SKU and a price. The product list can be filtered by category and price, sorted, and read page by page.
 
 | Path | Purpose |
 |---|---|
@@ -79,6 +79,7 @@ The project is an installable Python package named `shop`, in `src/shop`. Uvicor
 | `src/shop/config.py` | Settings, read from environment variables |
 | `src/shop/database.py` | The base of all models, and a database session per request |
 | `src/shop/errors.py` | Turns every error into the same response format |
+| `src/shop/pagination.py` | The format of a page of results |
 | `src/shop/catalog/` | The catalog module: what the store sells |
 | `src/shop/models.py` | Imports the models of all modules, for the migrations |
 | `migrations/` | One script for each change to the tables |
@@ -221,6 +222,7 @@ GitHub Actions runs the same checks and the tests on every pull request, and sta
 | [20: The N+1 problem](https://github.com/angelprg/fast-api-in-depth/pull/20) | `20-n-plus-one-problem` | **Problem:** a listing that sends more queries the longer it gets |
 | [21: Loading strategies](https://github.com/angelprg/fast-api-in-depth/pull/21) | `21-loading-strategies` | `joinedload`, `selectinload`, and making lazy loading an error |
 | [22: Filtering and sorting](https://github.com/angelprg/fast-api-in-depth/pull/22) | `22-filtering-and-sorting` | Composable queries, query parameter models, and safe sorting |
+| [23: Offset pagination](https://github.com/angelprg/fast-api-in-depth/pull/23) | `23-offset-pagination` | `LIMIT` and `OFFSET`, generic types, and their two weaknesses |
 
 ## License
 

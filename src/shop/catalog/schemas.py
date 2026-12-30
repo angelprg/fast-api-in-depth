@@ -133,6 +133,7 @@ class ProductQuery(BaseModel):
     max_price: Annotated[int, Field(ge=0)] | None = None
     sort: ProductSort = ProductSort.NEWEST
     limit: Annotated[int, Field(ge=1, le=100)] = 20
+    offset: Annotated[int, Field(ge=0)] = 0
 
     # Runs after all fields were checked, so it can compare them with each other.
     @model_validator(mode="after")
