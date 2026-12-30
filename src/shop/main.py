@@ -7,6 +7,7 @@ from redis.asyncio import Redis
 
 from shop import health
 from shop.cart.router import router as cart_router
+from shop.catalog.page_cache import PageCache
 from shop.catalog.router import category_router
 from shop.catalog.router import router as product_router
 from shop.config import Settings
@@ -39,6 +40,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         str(config.redis_url), socket_connect_timeout=1, socket_timeout=1
     )
 
+    # Whoever has to wait for the cache does not need it, so it gets little time.
+    cache_redis = Redis.from_url(
+        str(config.cache_url), socket_connect_timeout=0.2, socket_timeout=0.2
+    )
+
     # Runs once per process: up to `yield` before the first request, the rest at
     # shutdown.
     @asynccontextmanager
@@ -58,6 +64,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         ):
             app.state.image_storage = image_storage
             yield
+        await cache_redis.aclose()
         await redis.aclose()
         await engine.dispose()
 
@@ -78,6 +85,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.state.settings = config
     app.state.login_limiter = LoginLimiter(redis)
+    app.state.page_cache = PageCache(cache_redis, config.product_cache_duration)
 
     app.add_middleware(
         CORSMiddleware,

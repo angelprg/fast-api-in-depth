@@ -8,6 +8,7 @@ from fastapi.responses import StreamingResponse
 from shop.catalog import service
 from shop.catalog.dependencies import ExistingProduct, UnchangedProduct, etag
 from shop.catalog.export import export_variants
+from shop.catalog.page_cache import PageCacheDep, ProductPage
 from shop.catalog.schemas import (
     CategoryCreate,
     CategoryRead,
@@ -104,10 +105,17 @@ async def search_products(
     )
 
 
-@router.get("/{product_id}")
-async def read_product(product: ExistingProduct, response: Response) -> ProductRead:
-    response.headers["ETag"] = etag(product)
-    return ProductRead.model_validate(product)
+# FastAPI sends a `Response` as it is, without looking at it. `response_model` still
+# tells the documentation what is inside.
+@router.get("/{product_id}", response_model=ProductRead)
+async def read_product(
+    product_id: UUID, session: SessionDep, cache: PageCacheDep
+) -> Response:
+    page = await cache.get(product_id)
+    if page is None:
+        page = ProductPage.of(await service.get_product(session, product_id))
+        await cache.save(product_id, page)
+    return page.response()
 
 
 @router.patch("/{product_id}", dependencies=[StaffOnly])
