@@ -1,0 +1,6 @@
+# Recreated by `uv sync` from uv.lock, so it never needs to be shared.
+.venv/
+
+__pycache__/
+dist/
+.DS_Store

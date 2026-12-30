@@ -1,1 +1,89 @@
-# fast-api-in-depth
+# FastAPI in depth: an e-commerce catalog, one pull request at a time
+
+## Overview
+
+This repository builds a product catalog API from an empty folder and explains every step. It is a tutorial first and a product second: the code is written the way a production project of this size would be, but clarity for the reader wins over speed and number of features.
+
+The product is a small online store without a frontend. Customers will browse a catalog, fill a cart and place orders that reserve stock and reach the store by email. That is enough to run into the problems real services have, such as slow queries, race conditions, blocked event loops and lost background work.
+
+You read the tutorial through its **pull requests**. Each one adds a single concept, and its description explains the theory, the code and the alternatives.
+
+## What you will learn
+
+- FastAPI and Pydantic v2, including how they work internally
+- Async Python: the event loop, blocking calls, timeouts and cancellation
+- SQLAlchemy 2.x and Alembic with PostgreSQL
+- Advanced SQL: indexes, query plans, isolation levels and locking
+- Authentication, roles and rate limiting
+- Background jobs, retries, idempotency and the transactional outbox
+- Domain-driven design, applied only where the business rules need it
+- Caching, load testing, observability and safe deployments
+- Modern Python tooling and syntax, meaning anything newer than Python 3.9
+
+**You should already know** general programming, Python up to 3.9, HTTP, REST, JSON, basic SQL, Git and the basics of testing. These are used without explanation. Docker, Redis and job queues are explained from zero.
+
+## How to follow the tutorial
+
+Every step has a number, a branch and a pull request with the same content. Branches are never deleted, so you can always return to any step.
+
+1. Open the first pull request in the [tutorial index](#tutorial-index) and read its **Goal** and **Concepts**.
+2. Check out its branch to have the project exactly as it was at that step:
+
+   ```bash
+   git switch 01-project-setup
+   ```
+
+3. Follow the **Walkthrough** with the "Files changed" tab open. Reading the PR commit by commit also works, since the commits follow a logical order.
+4. Run the commands in **Try it**, then answer the questions at the end.
+5. Move on to the next number.
+
+The pull requests of a topic are stacked: each one starts from the branch before it, so its diff shows only what that step adds.
+
+[ROADMAP.md](ROADMAP.md) lists all the planned steps. The [design document](docs/fastapi-catalog-tutorial-design.md) records the decisions behind them.
+
+## Architecture
+
+The project is an installable Python package named `shop`, in `src/shop`. It has no features yet.
+
+| Path | Purpose |
+|---|---|
+| `src/shop/` | The application package |
+| `pyproject.toml` | Project metadata, dependencies and build settings |
+| `uv.lock` | The exact version of every dependency |
+| `.python-version` | The Python version uv uses for this project |
+
+## Getting started
+
+You need Git and [uv](https://docs.astral.sh/uv/getting-started/installation/). If Python 3.14 is missing, uv downloads it.
+
+```bash
+git clone https://github.com/angelprg/fast-api-in-depth.git
+```
+
+```bash
+cd fast-api-in-depth
+```
+
+Create the virtual environment and install the project into it:
+
+```bash
+uv sync
+```
+
+Check that the package can be imported:
+
+```bash
+uv run python -c "import shop; print(shop.__doc__)"
+```
+
+## Tutorial index
+
+### 1. Foundations
+
+| Pull request | Branch | What it teaches |
+|---|---|---|
+| [01: Project setup with uv](https://github.com/angelprg/fast-api-in-depth/pull/1) | `01-project-setup` | Packages, virtual environments and lockfiles with uv and `pyproject.toml` |
+
+## License
+
+[MIT](LICENSE)
