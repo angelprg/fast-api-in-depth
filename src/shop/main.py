@@ -6,7 +6,6 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from shop import health
 from shop.catalog.router import router as catalog_router
-from shop.catalog.store import ProductStore
 from shop.config import Settings
 from shop.errors import PROBLEM_RESPONSES, add_error_handlers
 
@@ -33,8 +32,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         responses=PROBLEM_RESPONSES,
         lifespan=lifespan,
     )
-    # One store per application, so apps built by different tests share nothing.
-    app.state.product_store = ProductStore()
 
     add_error_handlers(app)
     app.include_router(health.router)
