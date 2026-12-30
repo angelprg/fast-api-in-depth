@@ -333,6 +333,7 @@ Then use the "Authorize" button on the same page. The user name is the email add
 |---|---|---|
 | [42: Blocking the event loop](https://github.com/angelprg/fast-api-in-depth/pull/42) | `42-blocking-the-event-loop` | **Problem:** one blocking call stops every request. Load tests with Locust, and percentiles |
 | [43: Waiting without blocking](https://github.com/angelprg/fast-api-in-depth/pull/43) | `43-non-blocking-email` | Async clients against threads, measured, and when to use which |
+| [44: Doing two things at once](https://github.com/angelprg/fast-api-in-depth/pull/44) | `44-concurrent-io` | Structured concurrency with `TaskGroup`, exception groups and `except*` |
 
 ## License
 

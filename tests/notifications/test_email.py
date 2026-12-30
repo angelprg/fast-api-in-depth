@@ -1,3 +1,5 @@
+from time import perf_counter
+
 import pytest
 from conftest import ORDER_MESSAGE
 from mail_server import MailServer
@@ -14,7 +16,8 @@ async def test_the_store_and_the_customer_receive_an_email(
 
     await EmailMessenger(settings).order_placed(ORDER_MESSAGE)
 
-    to_store, to_customer = mail_server.messages
+    # They are sent at the same time, so either can arrive first.
+    to_customer, to_store = sorted(mail_server.messages, key=lambda mail: mail["To"])
     assert to_store["To"] == "orders@example.com"
     assert to_store["Subject"] == f"New order {ORDER_MESSAGE.order_id}"
     assert to_customer["To"] == "ana@example.com"
@@ -28,3 +31,14 @@ async def test_an_unreachable_mail_server_is_reported() -> None:
 
     with pytest.raises(MessengerError):
         await EmailMessenger(settings).order_placed(ORDER_MESSAGE)
+
+
+async def test_both_emails_are_sent_at_the_same_time() -> None:
+    with MailServer(delay=0.2) as slow:
+        settings = Settings(_env_file=None, smtp_port=slow.port)
+        start = perf_counter()
+        await EmailMessenger(settings).order_placed(ORDER_MESSAGE)
+        seconds = perf_counter() - start
+
+    assert len(slow.messages) == 2
+    assert seconds < 0.35
