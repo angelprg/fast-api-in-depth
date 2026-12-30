@@ -4,7 +4,10 @@ version = "0.1.0"
 description = "A product catalog API that doubles as an in-depth FastAPI tutorial"
 requires-python = ">=3.14"
 license = "MIT"
-dependencies = []
+dependencies = [
+    "fastapi>=0.170.4",
+    "uvicorn>=0.58.0",
+]
 
 # Tells uv, pip or any other installer how to turn src/shop into a package.
 [build-system]
