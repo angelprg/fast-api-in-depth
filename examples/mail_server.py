@@ -38,6 +38,8 @@ class Conversation(StreamRequestHandler):
 
 class MailServer(ThreadingTCPServer):
     daemon_threads = True
+    # Otherwise the port stays blocked for a while after the server was stopped.
+    allow_reuse_address = True
 
     def __init__(self, delay: float = 0, port: int = 0) -> None:
         # Port 0 lets the operating system pick a free one.
