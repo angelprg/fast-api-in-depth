@@ -450,6 +450,12 @@ Then use the "Authorize" button on the same page. The user name is the email add
 | [74: Metrics](https://github.com/angelprg/fast-api-in-depth/pull/74) | `74-metrics` | Counters, gauges and histograms with OpenTelemetry, and a dashboard in Grafana |
 | [75: Tracing](https://github.com/angelprg/fast-api-in-depth/pull/75) | `75-tracing` | Spans, and how the context travels from the request through outbox and queue to the job |
 
+### 12. Scalability
+
+| Pull request | Branch | What it teaches |
+|---|---|---|
+| [76: Load test and profile](https://github.com/angelprg/fast-api-in-depth/pull/76) | `76-load-test-and-profile` | Throughput, percentiles and flame graphs, and a connection pool that was not one |
+
 ## License
 
 [MIT](LICENSE)
