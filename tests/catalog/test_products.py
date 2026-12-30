@@ -49,7 +49,7 @@ def test_a_malformed_id_is_rejected_before_the_endpoint_runs(
     response = client.get("/products/42")
 
     assert response.status_code == 422
-    assert response.json()["detail"][0]["loc"] == ["path", "product_id"]
+    assert response.json()["errors"][0]["location"] == ["path", "product_id"]
 
 
 def test_a_dependency_can_be_replaced() -> None:

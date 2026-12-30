@@ -1,0 +1,93 @@
+"""One format for every error the API returns: Problem Details (RFC 9457)."""
+
+from http import HTTPStatus
+from typing import Any
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+from starlette.exceptions import HTTPException
+
+
+class ShopError(Exception):
+    """A rule of the shop was broken. Modules raise subclasses with a clear message."""
+
+    status = HTTPStatus.BAD_REQUEST
+
+
+class NotFoundError(ShopError):
+    status = HTTPStatus.NOT_FOUND
+
+
+class ConflictError(ShopError):
+    status = HTTPStatus.CONFLICT
+
+
+class InvalidField(BaseModel):
+    location: list[str | int]
+    message: str
+
+
+class Problem(BaseModel):
+    """The body of an error response."""
+
+    title: str
+    status: int
+    detail: str
+    errors: list[InvalidField] = []
+
+
+class ProblemResponse(JSONResponse):
+    media_type = "application/problem+json"
+
+
+def problem_response(
+    status: int,
+    detail: str,
+    errors: list[InvalidField] | None = None,
+    headers: dict[str, str] | None = None,
+) -> ProblemResponse:
+    problem = Problem(
+        title=HTTPStatus(status).phrase,
+        status=status,
+        detail=detail,
+        errors=errors or [],
+    )
+    # `errors` only appears when there is something in it.
+    content = problem.model_dump(exclude_defaults=True)
+    return ProblemResponse(content, status_code=status, headers=headers)
+
+
+def handle_shop_error(request: Request, error: ShopError) -> ProblemResponse:
+    return problem_response(error.status, str(error))
+
+
+def handle_http_exception(request: Request, error: HTTPException) -> ProblemResponse:
+    # Keep the headers: a 405 must name the allowed methods, for example.
+    headers = dict(error.headers) if error.headers else None
+    return problem_response(error.status_code, error.detail, headers=headers)
+
+
+def handle_invalid_request(
+    request: Request, error: RequestValidationError
+) -> ProblemResponse:
+    # The rejected input is left out on purpose, because it may contain a password.
+    errors = [
+        InvalidField(location=list(e["loc"]), message=e["msg"]) for e in error.errors()
+    ]
+    return problem_response(422, "The request is not valid.", errors)
+
+
+# Replaces the 422 that FastAPI documents by default, which has another format.
+PROBLEM_RESPONSES: dict[int | str, dict[str, Any]] = {
+    422: {"model": Problem, "description": "The request is not valid"}
+}
+
+
+def add_error_handlers(app: FastAPI) -> None:
+    # The decorator is called directly, because the types of `add_exception_handler`
+    # do not accept a handler written for one specific exception class.
+    app.exception_handler(ShopError)(handle_shop_error)
+    app.exception_handler(HTTPException)(handle_http_exception)
+    app.exception_handler(RequestValidationError)(handle_invalid_request)
