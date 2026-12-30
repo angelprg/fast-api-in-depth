@@ -18,6 +18,8 @@ logger = logging.getLogger(__name__)
 
 FAILED_JOBS = "failed-jobs"
 MAX_ATTEMPTS = 10
+# A label for jobs that have a timetable.
+RUNS_REGULARLY = "runs_regularly"
 
 
 def waiting_time(attempt: int, first_delay: timedelta) -> timedelta:
@@ -45,6 +47,9 @@ class Retries(TaskiqMiddleware):
         result: TaskiqResult[Any],
         exception: BaseException,
     ) -> None:
+        # The next run is coming anyway.
+        if RUNS_REGULARLY in message.labels:
+            return
         # Labels travel with the job, like the headers of a request.
         attempt = int(message.labels.get("attempt", 1))
         job = again(self.broker, message)

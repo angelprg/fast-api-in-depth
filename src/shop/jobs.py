@@ -16,6 +16,7 @@ from taskiq import (
     TaskiqScheduler,
     TaskiqState,
 )
+from taskiq.schedule_sources import LabelScheduleSource
 from taskiq.serializers import JSONSerializer
 from taskiq_redis import ListRedisScheduleSource, RedisStreamBroker
 
@@ -23,8 +24,11 @@ from shop.config import Settings
 from shop.database import create_engine, create_sessions
 from shop.notifications.email import EmailMessenger
 from shop.orders.events import Event, OrderPlaced
+from shop.orders.expiry import cancel_expired_orders
 from shop.orders.handlers import announce_order
-from shop.retries import Retries
+from shop.retries import RUNS_REGULARLY, Retries
+
+logger = logging.getLogger(__name__)
 
 # After this time, another worker may take over a job that was not finished. It has to
 # be longer than any job takes, or two workers would do the same one.
@@ -40,6 +44,14 @@ async def announce_order_job(
     await announce_order(OrderPlaced(order_id), state.sessions, state.messenger)
 
 
+async def cancel_expired_orders_job(
+    state: TaskiqState = TaskiqDepends(),  # noqa: B008
+) -> None:
+    count = await cancel_expired_orders(state.sessions, state.settings.order_lifetime)
+    if count:
+        logger.info("%d orders have expired", count)
+
+
 class JobQueue:
     """Fulfils the port `EventPublisher`: each event becomes a job."""
 
@@ -47,6 +59,14 @@ class JobQueue:
         # A fixed name, because it is stored in the queue. Jobs that are waiting there
         # must still be found after the function has been renamed.
         self.announce_order = broker.register_task(announce_order_job, "announce_order")
+        # The scheduler reads this. The five stars stand for minute, hour, day, month
+        # and day of the week, and mean "every minute".
+        broker.register_task(
+            cancel_expired_orders_job,
+            "cancel_expired_orders",
+            schedule=[{"cron": "* * * * *"}],
+            **{RUNS_REGULARLY: True},
+        )
 
     async def publish(self, event: Event) -> None:
         await self.announce_order.kiq(event.order_id)
@@ -68,7 +88,10 @@ def create_schedules(settings: Settings) -> ScheduleSource:
 def create_scheduler() -> TaskiqScheduler:
     """For `taskiq scheduler shop.jobs:create_scheduler`. Only one may run at a time."""
     settings = Settings()
-    return TaskiqScheduler(create_broker(settings), [create_schedules(settings)])
+    broker = create_broker(settings)
+    # Jobs that wait for a certain time, and those that have a timetable.
+    sources = [create_schedules(settings), LabelScheduleSource(broker)]
+    return TaskiqScheduler(broker, sources)
 
 
 def create_broker(settings: Settings | None = None) -> AsyncBroker:
@@ -95,6 +118,7 @@ def create_broker(settings: Settings | None = None) -> AsyncBroker:
     async def start(state: TaskiqState) -> None:
         # Taskiq works in a child process. On Linux, that one has no log until here.
         logging.basicConfig(level=logging.INFO)
+        state.settings = config
         state.engine = create_engine(config)
         state.sessions = create_sessions(state.engine)
         state.messenger = EmailMessenger(config, state.sessions)
