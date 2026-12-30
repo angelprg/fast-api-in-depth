@@ -2,6 +2,7 @@ from collections.abc import Awaitable, Callable
 from uuid import UUID
 
 import pytest
+from conftest import FakeMessenger
 from httpx2 import AsyncClient, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -113,3 +114,27 @@ async def test_nobody_can_read_the_orders_of_others(
 
     assert (await client.get(url, headers=bob)).status_code == 404
     assert (await client.get("/orders", headers=bob)).json() == []
+
+
+async def test_the_store_hears_about_an_order(
+    messenger: FakeMessenger, shirt: ProductVariant, order: PlaceOrder
+) -> None:
+    placed = (await order({shirt.id: 2})).json()
+
+    [message] = messenger.messages
+    assert str(message.order_id) == placed["id"]
+    assert message.customer_email == "ana@example.com"
+    assert message.total_minor == 3998
+
+
+async def test_there_is_no_order_that_the_store_does_not_know(
+    client: AsyncClient,
+    customer: dict[str, str],
+    messenger: FakeMessenger,
+    shirt: ProductVariant,
+    order: PlaceOrder,
+) -> None:
+    messenger.is_broken = True
+
+    assert (await order({shirt.id: 1})).status_code == 503
+    assert (await client.get("/orders", headers=customer)).json() == []
