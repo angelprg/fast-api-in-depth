@@ -105,7 +105,7 @@ def create_broker(settings: Settings | None = None) -> AsyncBroker:
         logging.basicConfig(level=logging.INFO)
         state.engine = create_engine(config)
         state.sessions = create_sessions(state.engine)
-        state.messenger = EmailMessenger(config)
+        state.messenger = EmailMessenger(config, state.sessions)
 
     @broker.on_event(TaskiqEvents.WORKER_SHUTDOWN)
     async def stop(state: TaskiqState) -> None:
