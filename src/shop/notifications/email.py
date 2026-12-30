@@ -1,5 +1,6 @@
 """An adapter for the port `OrderMessenger`: it sends the news as emails."""
 
+import asyncio
 from email.message import EmailMessage
 
 import aiosmtplib
@@ -27,16 +28,30 @@ class EmailMessenger:
 
     async def order_placed(self, message: OrderMessage) -> None:
         text = order_text(message)
-        await self.send(
+        to_store = self.send(
             self.settings.store_email,
             f"New order {message.order_id}",
             f"{message.customer_email} has ordered:\n\n{text}\n",
         )
-        await self.send(
+        to_customer = self.send(
             message.customer_email,
             "We have received your order",
             f"Thank you for your order {message.order_id}.\n\n{text}\n",
         )
+        failed = False
+        try:
+            # The block ends when both tasks have. If one fails, the other is cancelled.
+            async with asyncio.TaskGroup() as tasks:
+                tasks.create_task(to_store)
+                tasks.create_task(to_customer)
+        # Both may fail, so the errors arrive in a group, and `except*` (Python 3.11)
+        # looks inside it.
+        except* MessengerError:
+            failed = True
+        # The callers expect one ordinary error. Raised in the `except*` block above, it
+        # would be wrapped in a group again.
+        if failed:
+            raise MessengerError
 
     async def send(self, recipient: str, subject: str, text: str) -> None:
         email = EmailMessage()
