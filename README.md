@@ -121,6 +121,7 @@ GitHub Actions runs the same checks and the tests on every pull request. The ste
 | [01: Project setup with uv](https://github.com/angelprg/fast-api-in-depth/pull/1) | `01-project-setup` | Packages, virtual environments and lockfiles with uv and `pyproject.toml` |
 | [02: Code quality with Ruff and mypy](https://github.com/angelprg/fast-api-in-depth/pull/2) | `02-code-quality` | What a linter, a formatter and a type checker each catch, and `X | Y` types |
 | [03: The first endpoint](https://github.com/angelprg/fast-api-in-depth/pull/3) | `03-first-endpoint` | ASGI, and what FastAPI does between a request and your function |
+| [04: Continuous integration with GitHub Actions](https://github.com/angelprg/fast-api-in-depth/pull/4) | `04-github-actions-ci` | Running lint, types and tests on a clean machine for every pull request |
 
 ## License
 
