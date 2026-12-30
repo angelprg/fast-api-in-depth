@@ -21,6 +21,9 @@ services:
   api:
     image: shop
     build: .
+    # Docker kills whoever is still running after this time. It must be longer than what
+    # the program itself allows, which is 5 seconds. See the Dockerfile.
+    stop_grace_period: 10s
     ports:
       # Only this machine can connect. Without 127.0.0.1, Docker opens the port to the
       # whole network.
@@ -77,6 +80,10 @@ services:
       - shop.jobs:create_broker
       - --workers=1
       - --max-async-tasks=7
+      # Finishes the running jobs before it stops. The slowest one waits 10 seconds for
+      # the store. If one takes longer, another worker does it again.
+      - --wait-tasks-timeout=20
+    stop_grace_period: 30s
     environment:
       <<: *addresses
     depends_on:
@@ -99,6 +106,8 @@ services:
     image: shop
     build: .
     command: ["python", "-m", "shop.relay"]
+    # Finishes the events that it has started with, and needs a moment for that.
+    stop_grace_period: 10s
     # The first process of a container ignores a request to stop, unless it handles it.
     # This puts a tiny program in front that passes the request on.
     init: true
@@ -124,6 +133,8 @@ services:
     build: .
     command:
       ["taskiq", "scheduler", "shop.jobs:create_scheduler", "--update-interval", "5"]
+    # Taskiq's scheduler does not handle the request to stop. With this, it ends at once.
+    init: true
     environment:
       <<: *addresses
     depends_on:

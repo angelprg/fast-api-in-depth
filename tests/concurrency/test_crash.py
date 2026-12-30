@@ -21,17 +21,6 @@ from shop.jobs import JobQueue, create_broker
 from shop.orders.outbox import publish_saved_events
 
 
-@pytest.fixture
-def environment(app: FastAPI) -> dict[str, str]:
-    """Other processes get the same settings as the application in this one."""
-    settings: Settings = app.state.settings
-    return {
-        "SHOP_DATABASE_URL": str(settings.database_url),
-        "SHOP_REDIS_URL": str(settings.redis_url),
-        "SHOP_JWT_SECRET": settings.jwt_secret.get_secret_value(),
-    }
-
-
 async def until_messages_arrive(mail_server: MailServer, count: int) -> None:
     async with asyncio.timeout(10):
         # The mail server runs in threads, which cannot set an `asyncio.Event`.

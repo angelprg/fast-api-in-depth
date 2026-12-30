@@ -47,3 +47,14 @@ async def app(
 async def session(app: FastAPI) -> AsyncIterator[AsyncSession]:
     async with app.state.sessions() as session:
         yield session
+
+
+@pytest.fixture
+def environment(app: FastAPI) -> dict[str, str]:
+    """Other processes get the same settings as the application in this one."""
+    settings: Settings = app.state.settings
+    return {
+        "SHOP_DATABASE_URL": str(settings.database_url),
+        "SHOP_REDIS_URL": str(settings.redis_url),
+        "SHOP_JWT_SECRET": settings.jwt_secret.get_secret_value(),
+    }

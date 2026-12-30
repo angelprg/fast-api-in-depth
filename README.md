@@ -142,6 +142,7 @@ flowchart LR
 | Path | Purpose |
 |---|---|
 | `src/shop/main.py` | Builds the FastAPI application |
+| `src/shop/shutdown.py` | Tells the application that the server is about to stop |
 | `src/shop/health.py` | Tells others whether a process is alive, and whether it is ready for requests |
 | `src/shop/jobs.py` | The job queue: what goes in, and what the workers do |
 | `src/shop/logs.py`, `src/shop/request_log.py` | The log of all processes, with an id for each request |
@@ -473,6 +474,7 @@ Then use the "Authorize" button on the same page. The user name is the email add
 | Pull request | Branch | What it teaches |
 |---|---|---|
 | [81: Health checks](https://github.com/angelprg/fast-api-in-depth/pull/81) | `81-health-checks` | Alive or ready: two questions, two reactions, and why the first one must not ask the database |
+| [82: Graceful shutdown](https://github.com/angelprg/fast-api-in-depth/pull/82) | `82-graceful-shutdown` | Signals, time limits that fit together, and streams that know when to end |
 
 ## License
 

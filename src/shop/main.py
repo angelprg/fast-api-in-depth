@@ -21,6 +21,7 @@ from shop.notifications.webhooks import documentation as webhook_documentation
 from shop.orders.live import LiveUpdates
 from shop.orders.router import router as order_router
 from shop.request_log import RequestLog
+from shop.shutdown import when_asked_to_stop
 from shop.telemetry import start_telemetry, trace_queries
 from shop.users.login_limit import LoginLimiter
 from shop.users.router import auth_router
@@ -68,7 +69,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             live_updates.listening(),
         ):
             app.state.image_storage = image_storage
-            yield
+            with when_asked_to_stop(live_updates.stop):
+                yield
         await cache_redis.aclose()
         await redis.aclose()
         for each in engines:
