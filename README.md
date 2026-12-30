@@ -209,6 +209,7 @@ GitHub Actions runs the same checks and the tests on every pull request, and sta
 | [13: The database session](https://github.com/angelprg/fast-api-in-depth/pull/13) | `13-database-session` | Engine, connection pool, session and unit of work, and the application lifespan |
 | [14: Testing with a real database](https://github.com/angelprg/fast-api-in-depth/pull/14) | `14-database-tests` | Isolated, fast tests with transactions and savepoints, and async fixtures |
 | [15: The first model](https://github.com/angelprg/fast-api-in-depth/pull/15) | `15-first-model` | SQLAlchemy 2 typed models, flushes, the identity map, and UUIDv7 keys |
+| [16: Migrations with Alembic](https://github.com/angelprg/fast-api-in-depth/pull/16) | `16-alembic-migrations` | Versioned changes to the tables, reviewing generated migrations, and detecting drift |
 
 ## License
 
