@@ -2,8 +2,7 @@
 
 import logging
 
-from sqlalchemy.ext.asyncio import AsyncSession
-
+from shop.database import SessionFactory
 from shop.orders.errors import MessengerError
 from shop.orders.events import OrderPlaced
 from shop.orders.ports import MessageLine, OrderMessage, OrderMessenger
@@ -14,21 +13,22 @@ logger = logging.getLogger(__name__)
 
 
 async def announce_order(
-    event: OrderPlaced, session: AsyncSession, messenger: OrderMessenger
+    event: OrderPlaced, sessions: SessionFactory, messenger: OrderMessenger
 ) -> None:
-    """Tell the store and the customer."""
-    order = await OrderRepository(session).get(event.order_id)
+    """Tell the store and the customer. Runs when the request is already over."""
+    # The connection is back in the pool before we wait for the mail server.
+    async with sessions() as session:
+        order = await OrderRepository(session).get(event.order_id)
+        customer_email = await email_of(session, order.user_id)
     message = OrderMessage(
         order_id=order.id,
-        customer_email=await email_of(session, order.user_id),
+        customer_email=customer_email,
         lines=[
             MessageLine(line.sku, line.name, line.quantity, line.total)
             for line in order.lines
         ],
         total=order.total,
     )
-    # Returns the connection to the pool before we wait for the mail server.
-    await session.commit()
     try:
         await messenger.order_placed(message)
     except MessengerError:
