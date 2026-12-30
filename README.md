@@ -366,6 +366,7 @@ Then use the "Authorize" button on the same page. The user name is the email add
 | Pull request | Branch | What it teaches |
 |---|---|---|
 | [60: Background tasks](https://github.com/angelprg/fast-api-in-depth/pull/60) | `60-background-tasks` | `BackgroundTasks`: what they do, and what they do not do |
+| [61: A crash loses the emails](https://github.com/angelprg/fast-api-in-depth/pull/61) | `61-lost-background-tasks` | **Problem:** background tasks live in memory. Tests that kill a process |
 
 ## License
 
