@@ -206,10 +206,11 @@ Known limit: a confirmation and an expiry can happen at the same moment. Step 67
 
 From the brief, except the second point, which changed when the roadmap was approved:
 
-- One main concept per PR, aiming for under 300 changed lines with tests; lockfiles and generated files don't count.
+- One main concept per PR, aiming for under 300 changed lines of code, tests and configuration. The README, other documents, lockfiles and generated files don't count, and an explanation is never shortened to save lines.
+- Every PR lists all the commands needed to rebuild its step by hand, from installing packages to publishing the branch.
 - PRs are written one topic at a time. Inside a topic the branches are stacked: each PR targets the branch before it, so its diff shows only its own step. PRs are merged in order, and each one is pointed at `main` just before its merge. Merge commits only, and branches are never deleted.
 - Every PR leaves the project runnable, with tests and lint passing, and tests its new behavior.
-- PR descriptions use the eight sections of the brief, leaving out any that would be filler.
+- PR descriptions use the eight sections of the brief plus **Build it by hand**, leaving out any that would be filler.
 - The README index entry is added in a final commit once the PR URL is known. URLs are never invented.
 - After the PRs of a topic are opened, work stops until they are reviewed. Merging and starting the next topic both need explicit approval.
 - Only measured numbers are reported, and anything that failed or could not be verified is stated.
