@@ -13,6 +13,16 @@ class SlugTakenError(ConflictError):
         super().__init__(f"The slug '{slug}' is already in use.")
 
 
+class SkuTakenError(ConflictError):
+    def __init__(self, sku: str) -> None:
+        super().__init__(f"The SKU '{sku}' is already in use.")
+
+
+class VariantNotFoundError(NotFoundError):
+    def __init__(self, variant_id: UUID) -> None:
+        super().__init__(f"The product has no variant with id {variant_id}.")
+
+
 class CategoryNotFoundError(NotFoundError):
     def __init__(self, category_id: UUID) -> None:
         super().__init__(f"There is no category with id {category_id}.")
