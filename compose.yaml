@@ -9,6 +9,8 @@ services:
       SHOP_DATABASE_URL: postgresql+asyncpg://shop:shop@db:5432/shop
       SHOP_REDIS_URL: redis://redis:6379/0
       SHOP_SMTP_HOST: mail
+      # Browsers use SHOP_STORAGE_PUBLIC_URL, whose default is right for this laptop.
+      SHOP_STORAGE_URL: http://storage:9000
     depends_on:
       db:
         condition: service_healthy
@@ -30,6 +32,8 @@ services:
         condition: service_completed_successfully
       redis:
         condition: service_healthy
+      create-bucket:
+        condition: service_completed_successfully
       mail:
         condition: service_healthy
     develop:
@@ -112,6 +116,35 @@ services:
         - action: rebuild
           path: uv.lock
 
+  # Stores files, and speaks the same protocol as Amazon S3.
+  storage:
+    image: rustfs/rustfs:1.1.0
+    ports:
+      - "127.0.0.1:9000:9000"
+    environment:
+      RUSTFS_ACCESS_KEY: shop
+      RUSTFS_SECRET_KEY: shop-secret
+      # A web interface for administrators, which we do not need.
+      RUSTFS_CONSOLE_ENABLE: "false"
+    volumes:
+      - storage-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:9000/health"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  # Creates the bucket for the images, and exits.
+  create-bucket:
+    image: shop
+    build: .
+    command: ["python", "-m", "shop.create_bucket"]
+    environment:
+      <<: *addresses
+    depends_on:
+      storage:
+        condition: service_healthy
+
   # Accepts every email and delivers none. Read them at http://127.0.0.1:8025.
   mail:
     image: axllent/mailpit:v1.35.1
@@ -166,3 +199,4 @@ services:
 volumes:
   db-data:
   redis-data:
+  storage-data:

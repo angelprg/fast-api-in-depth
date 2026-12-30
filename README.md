@@ -70,7 +70,7 @@ git switch main && git pull
 
 ## Architecture
 
-The project is an installable Python package named `shop`, in `src/shop`. It is a modular monolith: one application, divided into modules that may only use the public parts of each other. It runs as four kinds of processes: the API answers requests, a worker does everything that can wait, a relay carries the news about orders from the database to the queue, and a scheduler puts jobs into the queue when their time has come. Docker Compose starts them together with PostgreSQL, Redis and Mailpit, a mail server for testing.
+The project is an installable Python package named `shop`, in `src/shop`. It is a modular monolith: one application, divided into modules that may only use the public parts of each other. It runs as four kinds of processes: the API answers requests, a worker does everything that can wait, a relay carries the news about orders from the database to the queue, and a scheduler puts jobs into the queue when their time has come. Docker Compose starts them together with PostgreSQL, Redis, RustFS, a storage for files, and Mailpit, a mail server for testing.
 
 ```mermaid
 flowchart LR
@@ -86,6 +86,8 @@ flowchart LR
         cart -->|names and prices| catalog
         cart -->|what is available?| inventory
         app --> catalog[catalog module]
+        app --> media[media module]
+        media -->|does the product exist?| catalog
         app --> inventory[inventory module]
         app --> users[users module]
         catalog -->|who is calling?| users
@@ -102,6 +104,9 @@ flowchart LR
     cart --> postgres
     notifications -->|email| mail[Mailpit]
     inventory --> postgres
+    media --> postgres
+    media -->|image files| storage[(RustFS)]
+    client -->|loads images| storage
     users --> postgres
     users -->|login attempts| redis[(Redis)]
     relay[Relay process] -->|new jobs| redis
@@ -112,6 +117,8 @@ flowchart LR
 ```
 
 **Catalog.** Products belong to a category, and have variants, such as sizes, with a SKU and a price. The product list can be filtered by category and price, sorted, and read page by page. A full-text search finds products by their words. Everybody can look at the catalog, but only accounts with the staff role can change it.
+
+**Images.** The staff upload images of products. The files are in a storage that speaks the S3 protocol, and browsers load them directly from there. The database only remembers which images belong to which product.
 
 **Inventory.** The staff record how many pieces of each variant there are. Everybody can ask how many are available.
 
@@ -136,6 +143,8 @@ flowchart LR
 | `src/shop/values.py` | Money and quantities, with their rules |
 | `src/shop/catalog/` | The catalog module: what the store sells |
 | `src/shop/inventory/` | The inventory module: how many pieces there are |
+| `src/shop/media/` | The media module: images of products |
+| `src/shop/create_bucket.py` | Prepares the storage for images, once |
 | `src/shop/cart/` | The cart module: what a customer wants to buy |
 | `src/shop/orders/` | The orders module: what a customer has bought |
 | `src/shop/notifications/` | Tells the store and the customer about orders, by email |
@@ -149,7 +158,7 @@ flowchart LR
 | `tests/` | The test suite, run with pytest |
 | `.github/workflows/ci.yml` | The checks GitHub runs on every pull request |
 | `Dockerfile` | Builds the image that runs all of our processes |
-| `compose.yaml` | Starts the API, the worker, the relay, the scheduler, PostgreSQL, Redis and a mail server together |
+| `compose.yaml` | Starts the API, the worker, the relay, the scheduler, PostgreSQL, Redis, the storage and a mail server together |
 | `pyproject.toml` | Project metadata, dependencies, and build and tool settings |
 | `uv.lock` | The exact version of every dependency |
 | `.python-version` | The Python version uv uses for this project |
@@ -172,14 +181,20 @@ Create the virtual environment and install the project into it:
 uv sync
 ```
 
-Start PostgreSQL, Redis and a mail server for testing, and create the tables:
+Start PostgreSQL, Redis, the storage for images and a mail server for testing, and create the tables:
 
 ```bash
-docker compose up --detach --wait db redis mail
+docker compose up --detach --wait db redis mail storage
 ```
 
 ```bash
 uv run alembic upgrade head
+```
+
+Prepare the storage for images:
+
+```bash
+uv run python -m shop.create_bucket
 ```
 
 Start the API. `--reload` restarts it whenever a file changes:
@@ -212,7 +227,7 @@ Open <http://127.0.0.1:8000/docs> for the interactive documentation, or call the
 curl http://127.0.0.1:8000/health
 ```
 
-Run the tests. They need PostgreSQL and Redis to be running, and use databases of their own, `shop_test` in PostgreSQL and number 1 in Redis:
+Run the tests. They need PostgreSQL, Redis and the storage to be running, and use places of their own: the database `shop_test` in PostgreSQL, number 1 in Redis, and the bucket `images-test`:
 
 ```bash
 uv run pytest
@@ -220,7 +235,7 @@ uv run pytest
 
 ### Running in Docker
 
-This needs only Docker, not uv. Build the image, start PostgreSQL, Redis and the mail server, run the migrations and start all processes of the application:
+This needs only Docker, not uv. Build the image, start PostgreSQL, Redis, the storage and the mail server, run the migrations and start all processes of the application:
 
 ```bash
 docker compose up --build --detach --wait
