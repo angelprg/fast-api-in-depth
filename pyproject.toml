@@ -130,6 +130,12 @@ protected_modules = [
 allowed_importers = ["shop.inventory", "shop.models"]
 
 [[tool.importlinter.contracts]]
+name = "Tables of the notifications are private"
+type = "protected"
+protected_modules = ["shop.notifications.models"]
+allowed_importers = ["shop.notifications", "shop.models"]
+
+[[tool.importlinter.contracts]]
 name = "Tables and business code of the orders are private"
 type = "protected"
 protected_modules = [

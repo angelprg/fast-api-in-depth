@@ -8,6 +8,7 @@ from conftest import ORDER_MESSAGE
 from mail_server import MailServer
 
 from shop.config import Settings
+from shop.database import SessionFactory
 from shop.notifications.email import EmailMessenger
 
 
@@ -23,10 +24,14 @@ class Watcher:
             self.longest_pause = max(self.longest_pause, perf_counter() - before)
 
 
-async def test_a_slow_mail_server_does_not_stop_other_requests() -> None:
+async def test_a_slow_mail_server_does_not_stop_other_requests(
+    email_sessions: SessionFactory,
+) -> None:
     watcher = Watcher()
     with MailServer(delay=0.3) as slow:
-        messenger = EmailMessenger(Settings(_env_file=None, smtp_port=slow.port))
+        messenger = EmailMessenger(
+            Settings(_env_file=None, smtp_port=slow.port), email_sessions
+        )
         watching = asyncio.create_task(watcher.watch())
         # Gives the watcher a chance to start.
         await asyncio.sleep(0)
