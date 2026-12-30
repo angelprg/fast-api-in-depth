@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import (
     AsyncSession,
     create_async_engine,
 )
+from taskiq import InMemoryBroker
 
 from shop.catalog.models import Product, ProductVariant
 from shop.config import Settings
@@ -131,7 +132,12 @@ async def build_app(
         return partial(session_on, connection)
 
     def build() -> FastAPI:
-        app = create_app(Settings(_env_file=None, redis_url=RedisDsn(test_redis_url)))
+        settings = Settings(_env_file=None, redis_url=RedisDsn(test_redis_url))
+        # Does each job at once, without a queue and without a worker.
+        broker = InMemoryBroker(await_inplace=True)
+        broker.state.sessions = partial(session_on, connection)
+        app = create_app(settings, broker)
+        app.state.broker = broker
         app.dependency_overrides[get_sessions] = sessions_on_connection
         app.dependency_overrides[get_serializable_sessions] = sessions_on_connection
         apps.append(app)
@@ -177,7 +183,7 @@ class FakeMessenger:
 @pytest.fixture
 def messenger(app: FastAPI) -> FakeMessenger:
     messenger = FakeMessenger()
-    app.state.order_messenger = messenger
+    app.state.broker.state.messenger = messenger
     return messenger
 
 

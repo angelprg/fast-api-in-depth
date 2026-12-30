@@ -4,26 +4,30 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from redis.asyncio import Redis
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from taskiq import AsyncBroker
 
 from shop import health
 from shop.cart.router import router as cart_router
 from shop.catalog.router import category_router
 from shop.catalog.router import router as product_router
 from shop.config import Settings
+from shop.database import create_engine, create_sessions
 from shop.errors import PROBLEM_RESPONSES, add_error_handlers
 from shop.inventory.router import router as stock_router
-from shop.notifications.email import EmailMessenger
-from shop.orders.ports import OrderMessenger
+from shop.jobs import JobQueue, create_broker
+from shop.orders.ports import EventPublisher
 from shop.orders.router import router as order_router
 from shop.users.login_limit import LoginLimiter
 from shop.users.router import auth_router
 from shop.users.router import router as user_router
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
-    """Build the application. Tests pass their own settings; the server passes none."""
+def create_app(
+    settings: Settings | None = None, broker: AsyncBroker | None = None
+) -> FastAPI:
+    """Build the application. The server passes nothing; tests replace parts of it."""
     config = settings or Settings()
+    queue = broker or create_broker(config)
     # Connects with the first command. The timeout keeps a login from waiting long if
     # Redis does not answer.
     redis = Redis.from_url(
@@ -34,21 +38,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # shutdown.
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        engine = create_async_engine(
-            str(config.database_url),
-            pool_size=config.database_pool_size,
-            max_overflow=config.database_max_overflow,
-            pool_timeout=config.database_pool_timeout.total_seconds(),
-        )
-        # By default, objects forget their values on commit and load them again when
-        # used. That hidden query does not work in async code, so it is turned off.
-        app.state.sessions = async_sessionmaker(engine, expire_on_commit=False)
+        engine = create_engine(config)
+        app.state.sessions = create_sessions(engine)
         # The same connection pool, but with stricter transactions.
-        app.state.serializable_sessions = async_sessionmaker(
-            engine.execution_options(isolation_level="SERIALIZABLE"),
-            expire_on_commit=False,
+        app.state.serializable_sessions = create_sessions(
+            engine.execution_options(isolation_level="SERIALIZABLE")
         )
+        await queue.startup()
         yield
+        await queue.shutdown()
         await redis.aclose()
         await engine.dispose()
 
@@ -64,8 +62,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.login_limiter = LoginLimiter(redis)
     # `app.state` accepts anything. The annotation is what makes mypy compare the
     # adapter with its port.
-    messenger: OrderMessenger = EmailMessenger(config)
-    app.state.order_messenger = messenger
+    publisher: EventPublisher = JobQueue(queue)
+    app.state.event_publisher = publisher
 
     app.add_middleware(
         CORSMiddleware,

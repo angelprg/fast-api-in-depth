@@ -11,6 +11,7 @@ from uuid import UUID
 
 from fastapi import Depends, Request
 
+from shop.orders.events import Event
 from shop.values import Money, Quantity
 
 
@@ -37,9 +38,14 @@ class OrderMessenger(Protocol):
         """Tell the store and the customer, or raise MessengerError."""
 
 
-def get_order_messenger(request: Request) -> OrderMessenger:
-    messenger: OrderMessenger = request.app.state.order_messenger
-    return messenger
+class EventPublisher(Protocol):
+    async def publish(self, event: Event) -> None:
+        """Pass on what has happened. Somebody else will react to it."""
 
 
-OrderMessengerDep = Annotated[OrderMessenger, Depends(get_order_messenger)]
+def get_event_publisher(request: Request) -> EventPublisher:
+    publisher: EventPublisher = request.app.state.event_publisher
+    return publisher
+
+
+EventPublisherDep = Annotated[EventPublisher, Depends(get_event_publisher)]

@@ -13,6 +13,7 @@ from pydantic import PostgresDsn, RedisDsn
 from redis.asyncio import Redis
 from sqlalchemy import URL, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
+from taskiq import InMemoryBroker
 
 from shop.config import Settings
 from shop.main import create_app
@@ -31,9 +32,13 @@ async def app(
         # No test should have to wait long for the error.
         database_pool_timeout=timedelta(seconds=0.5),
     )
-    app = create_app(settings)
+    # Jobs are done at once. For a real worker, see `processes.py`.
+    broker = InMemoryBroker(await_inplace=True)
+    app = create_app(settings, broker)
+    app.state.broker = broker
     # The test client does not start and stop the application, so we do it here.
     async with app.router.lifespan_context(app):
+        broker.state.sessions = app.state.sessions
         yield app
     tables = ", ".join(table.name for table in Base.metadata.sorted_tables)
     async with engine.begin() as connection:

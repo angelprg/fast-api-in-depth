@@ -38,8 +38,9 @@ def running(
     try:
         yield process
     finally:
-        process.kill()
-        process.wait()
+        # Workers have child processes, which they only take along if asked politely.
+        process.terminate()
+        process.wait(timeout=15)
 
 
 @contextmanager
@@ -51,3 +52,10 @@ def running_api(
     with running("uvicorn", *options, environment=environment) as process:
         wait_for_port(port)
         yield process, f"http://127.0.0.1:{port}"
+
+
+@contextmanager
+def running_worker(environment: Mapping[str, str]) -> Iterator[subprocess.Popen[bytes]]:
+    options = ["worker", "shop.jobs:create_broker", "--workers", "1"]
+    with running("taskiq", *options, environment=environment) as process:
+        yield process

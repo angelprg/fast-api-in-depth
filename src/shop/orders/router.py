@@ -1,22 +1,20 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Header, status
+from fastapi import APIRouter, Header, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from shop.config import SettingsDep
 from shop.database import (
     SerializableSessionsDep,
     SessionDep,
-    SessionsDep,
     run_serializable,
 )
 from shop.orders import service
 from shop.orders.dependencies import UnitOfWorkDep
 from shop.orders.events import Event
-from shop.orders.handlers import announce_order
 from shop.orders.models import Order
-from shop.orders.ports import OrderMessengerDep
+from shop.orders.ports import EventPublisherDep
 from shop.orders.schemas import OrderRead
 from shop.orders.unit_of_work import UnitOfWork
 from shop.users.dependencies import CurrentUser, StaffOnly
@@ -30,10 +28,8 @@ async def place_order(
     user: CurrentUser,
     session: SessionDep,
     serializable_sessions: SerializableSessionsDep,
-    sessions: SessionsDep,
-    messenger: OrderMessengerDep,
+    publisher: EventPublisherDep,
     settings: SettingsDep,
-    background: BackgroundTasks,
     idempotency_key: Annotated[str | None, Header(min_length=1, max_length=255)] = None,
 ) -> OrderRead:
     """Send the same `Idempotency-Key` again to repeat a request safely."""
@@ -50,9 +46,8 @@ async def place_order(
 
     # A repeated request has no events, since nothing has happened.
     order, events = await run_serializable(serializable_sessions, place)
-    # Starts after the answer was sent. The session of this request is closed by then.
     for event in events:
-        background.add_task(announce_order, event, sessions, messenger)
+        await publisher.publish(event)
     return OrderRead.model_validate(order)
 
 

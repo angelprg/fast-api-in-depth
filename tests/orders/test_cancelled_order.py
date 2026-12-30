@@ -7,14 +7,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from shop.catalog.models import ProductVariant
 from shop.inventory.models import StockItem
-from shop.orders.ports import OrderMessage
+from shop.orders.events import Event
 
 
-class StuckMessenger:
+class StuckPublisher:
     def __init__(self) -> None:
         self.is_waiting = asyncio.Event()
 
-    async def order_placed(self, message: OrderMessage) -> None:
+    async def publish(self, event: Event) -> None:
         self.is_waiting.set()
         # Waits for something that never happens.
         await asyncio.Event().wait()
@@ -27,14 +27,14 @@ async def test_a_cancelled_order_is_never_half_finished(
     customer: dict[str, str],
     shirt: ProductVariant,
 ) -> None:
-    app.state.order_messenger = messenger = StuckMessenger()
+    app.state.event_publisher = publisher = StuckPublisher()
     item = {"variant_id": str(shirt.id)}
     await client.post("/cart/items", json=item, headers=customer)
 
     # The test client calls the app directly, so cancelling the one cancels the other.
     # At this point the order is saved, and only the news about it is missing.
     order = asyncio.create_task(client.post("/orders", headers=customer))
-    await messenger.is_waiting.wait()
+    await publisher.is_waiting.wait()
     order.cancel()
     with pytest.raises(asyncio.CancelledError):
         await order

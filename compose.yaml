@@ -40,6 +40,29 @@ services:
         - action: rebuild
           path: uv.lock
 
+  # The same image as the API with another command. It does the jobs that the API has put
+  # into the queue.
+  worker:
+    image: shop
+    build: .
+    command: ["taskiq", "worker", "shop.jobs:create_broker", "--workers", "1"]
+    environment:
+      <<: *addresses
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      mail:
+        condition: service_healthy
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./src
+          target: /app/src
+        - action: rebuild
+          path: uv.lock
+
   # Accepts every email and delivers none. Read them at http://127.0.0.1:8025.
   mail:
     image: axllent/mailpit:v1.35.1
@@ -52,9 +75,13 @@ services:
       timeout: 3s
       retries: 15
 
-  # Holds only counters that expire. Without a volume, a restart forgets them.
+  # Holds the counters for logins, and the queue. Jobs must survive a restart, so Redis
+  # writes every change to a file, about once per second.
   redis:
     image: redis:8.12.2
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
     ports:
       - "127.0.0.1:6379:6379"
     healthcheck:
@@ -88,3 +115,4 @@ services:
 
 volumes:
   db-data:
+  redis-data:
