@@ -171,7 +171,7 @@ flowchart LR
 | `load_tests/` | Simulated customers, for measurements with Locust |
 | `tests/` | The test suite, run with pytest |
 | `.github/workflows/ci.yml` | The checks GitHub runs on every pull request |
-| `Dockerfile` | Builds the image that runs all of our processes |
+| `Dockerfile` | Builds the image that runs all of our processes, in two stages and without root |
 | `compose.yaml` | Starts the API, the worker, the relay, the scheduler, PostgreSQL, Redis, the storage and a mail server together |
 | `compose.monitoring.yaml`, `monitoring/` | An optional monitoring system with a dashboard |
 | `compose.replica.yaml`, `replica/` | An optional second database server that follows the first one |
@@ -257,7 +257,13 @@ This needs only Docker, not uv. Build the image, start PostgreSQL, Redis, the st
 docker compose up --build --detach --wait
 ```
 
-The API answers on <http://127.0.0.1:8000>. Stop everything, and keep the data:
+The API answers on <http://127.0.0.1:8000>. The code is part of the image. To build it again after each change, leave this running:
+
+```bash
+docker compose watch
+```
+
+Stop everything, and keep the data:
 
 ```bash
 docker compose down
@@ -477,6 +483,7 @@ Then use the "Authorize" button on the same page. The user name is the email add
 | [82: Graceful shutdown](https://github.com/angelprg/fast-api-in-depth/pull/82) | `82-graceful-shutdown` | Signals, time limits that fit together, and streams that know when to end |
 | [83: Migration locks](https://github.com/angelprg/fast-api-in-depth/pull/83) | `83-migration-locks` | **Problem:** a change of less than a millisecond stops the shop for seconds |
 | [84: Zero-downtime migrations](https://github.com/angelprg/fast-api-in-depth/pull/84) | `84-zero-downtime-migrations` | Expand and contract, lock timeouts, filling in portions, and renaming a column in an open shop |
+| [85: A production image](https://github.com/angelprg/fast-api-in-depth/pull/85) | `85-production-image` | Two stages, no root, compiled in advance, and why the image did not get smaller |
 
 ## License
 

@@ -103,6 +103,12 @@ jobs:
       - name: Call the API
         run: curl --fail --silent --show-error http://127.0.0.1:8000/products
 
+      - name: Check that the application cannot change itself
+        run: |
+          test "$(docker compose exec -T api id --user)" != 0
+          if docker compose exec -T api touch /app/migrations/new.py; then exit 1; fi
+          if docker compose exec -T api uv --version; then exit 1; fi
+
       - name: Query the database
         run: docker compose exec -T db psql --username=shop --command='SELECT version()'
 

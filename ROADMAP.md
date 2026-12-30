@@ -2,7 +2,7 @@
 
 All 85 planned steps of the tutorial, in the order they are merged. One step is one pull request. The [README](README.md#tutorial-index) lists the steps that already have a PR, and the [design document](docs/fastapi-catalog-tutorial-design.md) explains the decisions behind the plan.
 
-**Progress:** steps 01 to 36 are merged, and steps 37 to 84 are open. There are 85 in total.
+**Progress:** all 85 steps are merged.
 
 How to read the tables:
 
@@ -160,4 +160,4 @@ How to read the tables:
 | 82 | `82-graceful-shutdown` | Signals and finishing work in progress | API, worker, scheduler and open streams stop cleanly | 71, 81 |
 | 83 | `83-migration-locks` | **Problem:** a migration blocks live traffic | Test in which a schema change queues every query | 16 |
 | 84 | `84-zero-downtime-migrations` | Expand and contract, lock timeouts, concurrent indexes | The same change made without blocking | 83 |
-| 85 | `85-production-image` | Multi-stage builds and running as a non-root user | Small final image for all three processes | 82 |
+| 85 | `85-production-image` | Multi-stage builds and running as a non-root user | One image for all processes, with nothing in it that they do not need | 82 |
