@@ -91,6 +91,7 @@ type = "layers"
 layers = [
     "shop.main",
     "shop.models",
+    "shop.cart",
     "shop.catalog | shop.inventory",
     "shop.users",
     "shop.database : shop.pagination : shop.errors",
@@ -98,6 +99,12 @@ layers = [
 ]
 
 # `shop.models` is the exception, because migrations need every table.
+[[tool.importlinter.contracts]]
+name = "Tables and business code of the cart are private"
+type = "protected"
+protected_modules = ["shop.cart.models", "shop.cart.service"]
+allowed_importers = ["shop.cart", "shop.models"]
+
 [[tool.importlinter.contracts]]
 name = "Tables and business code of the catalog are private"
 type = "protected"
@@ -126,6 +133,8 @@ allowed_importers = ["shop.users", "shop.models"]
 name = "Business code does not know about HTTP"
 type = "forbidden"
 source_modules = [
+    "shop.cart.service",
+    "shop.catalog.public",
     "shop.catalog.service",
     "shop.inventory.public",
     "shop.inventory.service",

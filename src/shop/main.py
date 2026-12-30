@@ -7,6 +7,7 @@ from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from shop import health
+from shop.cart.router import router as cart_router
 from shop.catalog.router import category_router
 from shop.catalog.router import router as product_router
 from shop.config import Settings
@@ -62,6 +63,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(category_router)
     app.include_router(product_router)
     app.include_router(stock_router)
+    app.include_router(cart_router)
     app.include_router(user_router)
     app.include_router(auth_router)
 
