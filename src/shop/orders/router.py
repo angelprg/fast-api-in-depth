@@ -76,12 +76,16 @@ async def follow_order(
     sessions: SessionsDep,
     updates: LiveUpdatesDep,
 ) -> AsyncIterator[OrderStatusRead]:
-    """Send the status now, and each time it changes, until it is final."""
+    """Send the status now, and each time it changes, until it is final.
+
+    The stream also ends if this process has to stop. Browsers then connect again by
+    themselves, and reach another process.
+    """
     last = None
     # Listen first, and look then. The other way round, we would miss a change that
     # happens in between.
     with updates.watch(order_id) as until_changed:
-        while last is None or last.can_change:
+        while (last is None or last.can_change) and not updates.is_stopping:
             # A session for each look. Between two of them, hours may pass.
             async with sessions() as session:
                 status = await service.get_status(session, order_id)

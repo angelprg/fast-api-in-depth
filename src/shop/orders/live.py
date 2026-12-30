@@ -35,6 +35,14 @@ class LiveUpdates:
     def __init__(self, redis: Redis) -> None:
         self.redis = redis
         self.watchers: defaultdict[UUID, set[asyncio.Event]] = defaultdict(set)
+        self.is_stopping = False
+
+    def stop(self) -> None:
+        """Wake up everybody who is watching, so that their streams can end."""
+        self.is_stopping = True
+        for watchers in self.watchers.values():
+            for watcher in watchers:
+                watcher.set()
 
     async def publish(self, event: Event) -> None:
         """Fulfils the port `EventPublisher`."""
