@@ -1,8 +1,9 @@
 import logging
 from functools import partial
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Header, status
 
 from shop.config import SettingsDep
 from shop.database import SerializableSessionsDep, SessionDep, run_serializable
@@ -25,18 +26,23 @@ async def place_order(
     sessions: SerializableSessionsDep,
     messenger: OrderMessengerDep,
     settings: SettingsDep,
+    idempotency_key: Annotated[str | None, Header(min_length=1, max_length=255)] = None,
 ) -> OrderRead:
+    """Send the same `Idempotency-Key` again to repeat a request safely."""
     # Returns the connection that was used to look up the user. Otherwise, each order
     # would need two at the same time.
     await session.commit()
-    order = await run_serializable(
+    order, is_new = await run_serializable(
         sessions,
         partial(
             service.place_order,
             user_id=user.id,
             max_open_orders=settings.max_open_orders,
+            idempotency_key=idempotency_key,
         ),
     )
+    if not is_new:
+        return OrderRead.model_validate(order)
     try:
         await messenger.order_placed(service.order_message(order, user.email))
     except MessengerError:
