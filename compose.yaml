@@ -45,7 +45,13 @@ services:
   worker:
     image: shop
     build: .
-    command: ["taskiq", "worker", "shop.jobs:create_broker", "--workers", "1"]
+    # At most 7 jobs at a time. Each may need 2 database connections, and there are 15.
+    command:
+      - taskiq
+      - worker
+      - shop.jobs:create_broker
+      - --workers=1
+      - --max-async-tasks=7
     environment:
       <<: *addresses
     depends_on:

@@ -116,7 +116,7 @@ flowchart LR
 
 **Cart.** Each customer has one cart. It shows current prices and warns when there are not enough pieces, but it does not reserve anything.
 
-**Orders.** Placing an order copies the names and prices from the catalog, reserves the pieces and empties the cart, all in one transaction. The API then puts a job into a queue in Redis, and a worker process tells the store and the customer by email. If the API stops, the job is still there. If a job fails, it is repeated, each time after a longer wait, and put aside after 10 attempts. Mailpit catches the emails, and shows them at <http://127.0.0.1:8025>. The staff then confirm the order, which takes the pieces out of the warehouse, or cancel it, which makes them available again. A customer can have at most three orders that the store has not confirmed yet. Locks on the stock rows make sure that no piece is sold twice.
+**Orders.** Placing an order copies the names and prices from the catalog, reserves the pieces and empties the cart, all in one transaction. The API then puts a job into a queue in Redis, and a worker process tells the store and the customer by email. If the API stops, the job is still there. If a job fails, it is repeated, each time after a longer wait, and put aside after 10 attempts. A job may therefore run more than once, so a table remembers which emails were already sent. Mailpit catches the emails, and shows them at <http://127.0.0.1:8025>. The staff then confirm the order, which takes the pieces out of the warehouse, or cancel it, which makes them available again. A customer can have at most three orders that the store has not confirmed yet. Locks on the stock rows make sure that no piece is sold twice.
 
 **Users.** People can register with an email address and a password, log in, stay logged in, and log out. Repeated attempts to log in are limited.
 
@@ -189,7 +189,7 @@ uv run uvicorn --factory shop.main:create_app --reload
 Start a worker in another terminal. Without it, orders work, but nobody receives an email until a worker runs:
 
 ```bash
-uv run taskiq worker shop.jobs:create_broker --workers 1
+uv run taskiq worker shop.jobs:create_broker --workers 1 --max-async-tasks 7
 ```
 
 Failed jobs are repeated by a scheduler, in one more terminal:
