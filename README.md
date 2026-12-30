@@ -194,6 +194,7 @@ GitHub Actions runs the same checks and the tests on every pull request, and sta
 | [10: Error handling](https://github.com/angelprg/fast-api-in-depth/pull/10) | `10-error-handling` | Exception handlers, one error format, and keeping HTTP out of business errors |
 | [11: Async primer](https://github.com/angelprg/fast-api-in-depth/pull/11) | `11-async-primer` | Coroutines, the event loop, and choosing between `def` and `async def` |
 | [12: Docker Compose and PostgreSQL](https://github.com/angelprg/fast-api-in-depth/pull/12) | `12-compose-postgres` | Services, volumes and health checks, and why started is not the same as ready |
+| [13: The database session](https://github.com/angelprg/fast-api-in-depth/pull/13) | `13-database-session` | Engine, connection pool, session and unit of work, and the application lifespan |
 
 ## License
 
