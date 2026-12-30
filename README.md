@@ -152,6 +152,12 @@ GitHub Actions runs the same checks and the tests on every pull request, and bui
 | [05: Typed configuration](https://github.com/angelprg/fast-api-in-depth/pull/5) | `05-configuration` | Settings from environment variables, checked at startup, and the application factory |
 | [06: A Docker image for the API](https://github.com/angelprg/fast-api-in-depth/pull/6) | `06-dockerfile` | Images, layers and the build cache, and testing the image in CI |
 
+### 2. Core API
+
+| Pull request | Branch | What it teaches |
+|---|---|---|
+| [07: Pydantic schemas](https://github.com/angelprg/fast-api-in-depth/pull/7) | `07-pydantic-schemas` | How Pydantic v2 validates and converts data, `Annotated` and the `type` statement |
+
 ## License
 
 [MIT](LICENSE)
