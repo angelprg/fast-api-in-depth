@@ -1,9 +1,11 @@
+import base64
 import secrets
 from datetime import timedelta
-from typing import Annotated
+from typing import Annotated, Self
 
 from fastapi import Depends, Request
 from pydantic import (
+    AfterValidator,
     EmailStr,
     Field,
     HttpUrl,
@@ -11,8 +13,18 @@ from pydantic import (
     PostgresDsn,
     RedisDsn,
     SecretStr,
+    model_validator,
 )
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def check_webhook_secret(secret: SecretStr) -> SecretStr:
+    """Find mistakes at startup, and not when the first message has to be signed."""
+    prefix, _, key = secret.get_secret_value().partition("_")
+    # `validate` refuses characters that do not belong to base64, instead of skipping.
+    if prefix != "whsec" or len(base64.b64decode(key, validate=True)) < 24:
+        raise ValueError("must be `whsec_` and at least 24 random bytes in base64")
+    return secret
 
 
 class Settings(BaseSettings):
@@ -57,6 +69,14 @@ class Settings(BaseSettings):
     mail_from: EmailStr = "shop@example.com"
     # Where the store receives its orders.
     store_email: EmailStr = "orders@example.com"
+    # A system of the store that wants to hear about orders. Without an address, nothing
+    # is sent. The secret starts with `whsec_`, and both sides have to know it.
+    webhook_url: HttpUrl | None = None
+    webhook_secret: (
+        Annotated[SecretStr, AfterValidator(check_webhook_secret)] | None
+    ) = None
+    # Much shorter than a job may take, and long enough for a slow receiver.
+    webhook_timeout: timedelta = timedelta(seconds=10)
     # Orders of one customer that the store has not decided about. Each of them keeps
     # pieces from everybody else. Load tests raise this limit.
     max_open_orders: PositiveInt = 3
@@ -72,6 +92,12 @@ class Settings(BaseSettings):
     refresh_token_lifetime: timedelta = timedelta(days=30)
     # Websites whose scripts may use this API from a browser. None by default.
     cors_origins: list[str] = []
+
+    @model_validator(mode="after")
+    def webhooks_need_a_secret(self) -> Self:
+        if self.webhook_url and not self.webhook_secret:
+            raise ValueError("SHOP_WEBHOOK_URL needs SHOP_WEBHOOK_SECRET as well")
+        return self
 
 
 def get_settings(request: Request) -> Settings:

@@ -15,6 +15,7 @@ from shop.errors import PROBLEM_RESPONSES, add_error_handlers
 from shop.inventory.router import router as stock_router
 from shop.media.router import router as image_router
 from shop.media.storage import connect_storage
+from shop.notifications.webhooks import documentation as webhook_documentation
 from shop.orders.live import LiveUpdates
 from shop.orders.router import router as order_router
 from shop.users.login_limit import LoginLimiter
@@ -53,6 +54,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         await engine.dispose()
 
     app = FastAPI(
+        # Requests that we send, and do not receive. Only for the documentation.
+        webhooks=webhook_documentation,
         title=config.app_name,
         # Without a schema, FastAPI also leaves out /docs and /redoc.
         openapi_url="/openapi.json" if config.docs_enabled else None,
