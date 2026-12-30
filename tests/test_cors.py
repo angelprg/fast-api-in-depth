@@ -39,7 +39,7 @@ def test_our_website_may_send_requests_with_a_token(client: TestClient) -> None:
         ("https://evil.example.com", "POST"),
         ("http://shop.example.com", "POST"),
         ("https://shop.example.com:8443", "POST"),
-        (SHOP_WEBSITE, "PUT"),
+        (SHOP_WEBSITE, "TRACE"),
     ],
 )
 def test_other_origins_and_methods_are_refused(

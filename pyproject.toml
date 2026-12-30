@@ -83,15 +83,15 @@ root_package = "shop"
 include_external_packages = true
 
 # A line may import from the lines below it, never from those above. `|` separates
-# modules that must not know each other, and `:` those that may. The catalog may ask
-# the users who is calling.
+# modules that must not know each other, and `:` those that may. The catalog and the
+# inventory may both ask the users who is calling.
 [[tool.importlinter.contracts]]
 name = "Layers of the application"
 type = "layers"
 layers = [
     "shop.main",
     "shop.models",
-    "shop.catalog",
+    "shop.catalog | shop.inventory",
     "shop.users",
     "shop.database : shop.pagination : shop.errors",
     "shop.config",
@@ -103,6 +103,12 @@ name = "Tables and business code of the catalog are private"
 type = "protected"
 protected_modules = ["shop.catalog.models", "shop.catalog.service"]
 allowed_importers = ["shop.catalog", "shop.models"]
+
+[[tool.importlinter.contracts]]
+name = "Tables and business code of the inventory are private"
+type = "protected"
+protected_modules = ["shop.inventory.models", "shop.inventory.service"]
+allowed_importers = ["shop.inventory", "shop.models"]
 
 [[tool.importlinter.contracts]]
 name = "Tables, passwords and business code of the users are private"
@@ -119,7 +125,13 @@ allowed_importers = ["shop.users", "shop.models"]
 [[tool.importlinter.contracts]]
 name = "Business code does not know about HTTP"
 type = "forbidden"
-source_modules = ["shop.catalog.service", "shop.users.service", "shop.users.sessions"]
+source_modules = [
+    "shop.catalog.service",
+    "shop.inventory.public",
+    "shop.inventory.service",
+    "shop.users.service",
+    "shop.users.sessions",
+]
 forbidden_modules = ["fastapi", "starlette"]
 # Only direct imports count. `shop.errors` needs FastAPI for its handlers.
 allow_indirect_imports = true

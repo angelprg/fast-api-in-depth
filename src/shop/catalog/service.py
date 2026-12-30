@@ -4,13 +4,11 @@ These functions flush, so that errors appear here, but never commit. The caller
 decides when the whole piece of work is complete.
 """
 
-from collections.abc import Iterator, Sequence
-from contextlib import contextmanager
+from collections.abc import Sequence
 from typing import Any
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, and_, func, select, tuple_
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
 
@@ -34,21 +32,8 @@ from shop.catalog.schemas import (
     SearchQuery,
     VariantCreate,
 )
-from shop.errors import ShopError
+from shop.database import constraint_errors
 from shop.pagination import InvalidCursorError, decode_cursor, encode_cursor
-
-
-@contextmanager
-def constraint_errors(errors: dict[str, ShopError]) -> Iterator[None]:
-    """Turn the violation of a named constraint into one of our own errors."""
-    try:
-        yield
-    except IntegrityError as error:
-        for constraint, shop_error in errors.items():
-            if f'"{constraint}"' in str(error.orig):
-                raise shop_error from error
-        raise
-
 
 # What a response needs to know about a product, loaded in a fixed number of queries.
 WITH_DETAILS = (joinedload(Product.category), selectinload(Product.variants))

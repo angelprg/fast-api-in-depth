@@ -79,17 +79,22 @@ flowchart LR
     subgraph api [API process]
         uvicorn[Uvicorn] --> app[FastAPI application]
         app --> catalog[catalog module]
+        app --> inventory[inventory module]
         app --> users[users module]
         catalog -->|who is calling?| users
+        inventory -->|who is calling?| users
     end
 
     migrate[Migrations, run once at the start] --> postgres
     catalog --> postgres[(PostgreSQL)]
+    inventory --> postgres
     users --> postgres
     users -->|login attempts| redis[(Redis)]
 ```
 
 **Catalog.** Products belong to a category, and have variants, such as sizes, with a SKU and a price. The product list can be filtered by category and price, sorted, and read page by page. A full-text search finds products by their words. Everybody can look at the catalog, but only accounts with the staff role can change it.
+
+**Inventory.** The staff record how many pieces of each variant there are. Everybody can ask how many are available.
 
 **Users.** People can register with an email address and a password, log in, stay logged in, and log out. Repeated attempts to log in are limited.
 
@@ -102,6 +107,7 @@ flowchart LR
 | `src/shop/errors.py` | Turns every error into the same response format |
 | `src/shop/pagination.py` | The format of a page of results |
 | `src/shop/catalog/` | The catalog module: what the store sells |
+| `src/shop/inventory/` | The inventory module: how many pieces there are |
 | `src/shop/seed.py` | Fills the database with made-up products, for measurements |
 | `src/shop/users/` | The users module: accounts and passwords |
 | `src/shop/make_staff.py` | Gives an account the staff role |
@@ -281,6 +287,12 @@ Then use the "Authorize" button on the same page. The user name is the email add
 | [34: CORS](https://github.com/angelprg/fast-api-in-depth/pull/34) | `34-cors` | What browsers enforce, what they don't, and preflight requests |
 | [35: Limiting login attempts](https://github.com/angelprg/fast-api-in-depth/pull/35) | `35-login-brute-force` | **Problem:** a limit kept in memory fails with more than one process |
 | [36: Rate limiting with Redis](https://github.com/angelprg/fast-api-in-depth/pull/36) | `36-redis-rate-limiting` | Redis basics, atomic counters, and what to do when a helper fails |
+
+### 5. Cart and orders
+
+| Pull request | Branch | What it teaches |
+|---|---|---|
+| [37: The inventory module](https://github.com/angelprg/fast-api-in-depth/pull/37) | `37-inventory-stock` | A second business module, its public interface, and why stock is not a column of the catalog |
 
 ## License
 
