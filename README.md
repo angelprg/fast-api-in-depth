@@ -231,6 +231,12 @@ GitHub Actions runs the same checks and the tests on every pull request, and sta
 | [27: Search with `ILIKE`](https://github.com/angelprg/fast-api-in-depth/pull/27) | `27-search-with-ilike` | **Problem:** pattern search reads the whole table and does not understand words |
 | [28: Full-text search](https://github.com/angelprg/fast-api-in-depth/pull/28) | `28-full-text-search` | `tsvector`, ranking, GIN indexes and generated columns |
 
+### 4. Security
+
+| Pull request | Branch | What it teaches |
+|---|---|---|
+| [29: Users and passwords](https://github.com/angelprg/fast-api-in-depth/pull/29) | `29-users-and-passwords` | Password hashing with Argon2, salts, and secrets that stay secret |
+
 ## License
 
 [MIT](LICENSE)
