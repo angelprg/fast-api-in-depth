@@ -11,10 +11,10 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from shop.database import SessionFactory
-from shop.logs import current_context, log_context
 from shop.orders.events import Event
 from shop.orders.models import OutboxEntry
 from shop.orders.ports import EventPublisher
+from shop.telemetry import context_to_carry, continuing
 
 logger = logging.getLogger(__name__)
 
@@ -26,7 +26,7 @@ def save_events(session: AsyncSession, events: Iterable[Event]) -> None:
     session.add_all(
         OutboxEntry(
             event=EVENTS.dump_python(event, mode="json"),
-            context=dict(current_context()),
+            context=context_to_carry(),
         )
         for event in events
     )
@@ -53,8 +53,9 @@ async def publish_saved_events(
         )
         count = 0
         for entry in entries.all():
-            with log_context(entry.context):
-                await publisher.publish(EVENTS.validate_python(entry.event))
+            event = EVENTS.validate_python(entry.event)
+            with continuing(entry.context, f"publish {event.kind}"):
+                await publisher.publish(event)
             await session.delete(entry)
             count += 1
     # A crash before this point leaves the rows in place, and the events are published

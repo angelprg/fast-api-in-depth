@@ -12,6 +12,8 @@ from contextvars import ContextVar
 from datetime import UTC, datetime
 from types import MappingProxyType
 
+from opentelemetry import trace
+
 from shop.config import Settings
 
 # Like a global variable, but each request and each job sees its own value, although
@@ -54,7 +56,10 @@ def fields(record: logging.LogRecord) -> dict[str, object]:
         for name, value in vars(record).items()
         if name not in STANDARD_FIELDS
     }
-    return {**current_context(), **extra}
+    # Lets somebody jump from a line to the trace, and back.
+    span = trace.get_current_span().get_span_context()
+    ids = {"trace_id": trace.format_trace_id(span.trace_id)} if span.is_valid else {}
+    return {**current_context(), **ids, **extra}
 
 
 class JSONFormatter(logging.Formatter):

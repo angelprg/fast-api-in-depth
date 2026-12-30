@@ -4,20 +4,31 @@ The names follow OpenTelemetry, a standard that many of these systems understand
 FastAPI measures its requests without our help as soon as `start_telemetry` was called.
 """
 
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
 from typing import Any
 from uuid import uuid4
 
-from opentelemetry import metrics
+from opentelemetry import context, metrics, trace
 from opentelemetry.exporter.otlp.proto.http.metric_exporter import OTLPMetricExporter
+from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor
+from opentelemetry.propagate import extract, inject
 from opentelemetry.sdk.metrics import MeterProvider
 from opentelemetry.sdk.metrics.export import PeriodicExportingMetricReader
 from opentelemetry.sdk.resources import Resource
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import BatchSpanProcessor
+from opentelemetry.sdk.trace.sampling import ParentBased, TraceIdRatioBased
+from sqlalchemy.ext.asyncio import AsyncEngine
 from taskiq import TaskiqMessage, TaskiqMiddleware, TaskiqResult
 
 from shop.config import Settings
+from shop.logs import current_context, log_context, set_context
 
 # Works at once, but whatever it measures is thrown away until a provider is set.
 meter = metrics.get_meter("shop")
+tracer = trace.get_tracer("shop")
 
 
 def start_telemetry(settings: Settings, process: str) -> None:
@@ -39,6 +50,76 @@ def start_telemetry(settings: Settings, process: str) -> None:
         export_interval_millis=settings.metrics_interval.total_seconds() * 1000,
     )
     metrics.set_meter_provider(MeterProvider([reader], resource))
+
+    traces = TracerProvider(
+        # Whoever starts a trace decides for all processes whether it is recorded.
+        # Otherwise, some would have holes.
+        sampler=ParentBased(TraceIdRatioBased(settings.trace_ratio)),
+        resource=resource,
+    )
+    traces.add_span_processor(BatchSpanProcessor(OTLPSpanExporter(f"{url}/v1/traces")))
+    trace.set_tracer_provider(traces)
+
+
+def trace_queries(engine: AsyncEngine) -> None:
+    """Make each query a part of the request or job that needs it."""
+    SQLAlchemyInstrumentor().instrument(engine=engine.sync_engine)
+
+
+def context_to_carry() -> dict[str, str]:
+    """What another process needs to know, to continue what this one is doing."""
+    carrier = dict(current_context())
+    # Adds `traceparent`, which contains the id of the trace and of the current step.
+    inject(carrier)
+    return carrier
+
+
+@contextmanager
+def continuing(carrier: Mapping[str, str], step: str) -> Iterator[None]:
+    """Do something that has started in another process."""
+    for_log = {name: carrier[name] for name in {"request_id"} & carrier.keys()}
+    with (
+        log_context(for_log),
+        tracer.start_as_current_span(step, context=extract(carrier)),
+    ):
+        yield
+
+
+class JobContext(TaskiqMiddleware):
+    """Connects each job with the request that it comes from, in logs and traces."""
+
+    def __init__(self, tracer: trace.Tracer = tracer) -> None:
+        super().__init__()
+        self.tracer = tracer
+
+    def pre_send(self, message: TaskiqMessage) -> TaskiqMessage:
+        # A repeated job comes from the scheduler. It knows nothing about the request,
+        # but the job still has its labels.
+        message.labels = {**context_to_carry(), **message.labels}
+        return message
+
+    def pre_execute(self, message: TaskiqMessage) -> TaskiqMessage:
+        # Each job runs in a task of its own, as each request does. So nothing that is
+        # set here has to be reset.
+        log = {"job": message.task_name, "job_id": message.task_id}
+        if request_id := message.labels.get("request_id"):
+            log["request_id"] = request_id
+        set_context(log)
+        span = self.tracer.start_span(
+            f"job {message.task_name}",
+            context=extract(message.labels),
+            kind=trace.SpanKind.CONSUMER,
+            attributes={"job.attempt": int(message.labels.get("attempt", 1))},
+        )
+        context.attach(trace.set_span_in_context(span))
+        return message
+
+    def post_execute(self, message: TaskiqMessage, result: TaskiqResult[Any]) -> None:
+        span = trace.get_current_span()
+        if result.error:
+            span.record_exception(result.error)
+            span.set_status(trace.StatusCode.ERROR)
+        span.end()
 
 
 class JobMetrics(TaskiqMiddleware):
