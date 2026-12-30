@@ -109,7 +109,7 @@ flowchart LR
 
 **Cart.** Each customer has one cart. It shows current prices and warns when there are not enough pieces, but it does not reserve anything.
 
-**Orders.** Placing an order copies the names and prices from the catalog, reserves the pieces and empties the cart, all in one transaction. Then the store and the customer receive an email. If that fails, the order is valid all the same, but the store only finds out from the log. Topic 9 of the tutorial changes that. Mailpit catches it, and shows it at <http://127.0.0.1:8025>. The staff then confirm the order, which takes the pieces out of the warehouse, or cancel it, which makes them available again. Placing an order is not safe yet when two customers order the last piece at the same moment. Topic 7 of the tutorial is about that.
+**Orders.** Placing an order copies the names and prices from the catalog, reserves the pieces and empties the cart, all in one transaction. Then the store and the customer receive an email. If that fails, the order is valid all the same, but the store only finds out from the log. Topic 9 of the tutorial changes that. Mailpit catches it, and shows it at <http://127.0.0.1:8025>. The staff then confirm the order, which takes the pieces out of the warehouse, or cancel it, which makes them available again. Locks on the stock rows make sure that no piece is sold twice.
 
 **Users.** People can register with an email address and a password, log in, stay logged in, and log out. Repeated attempts to log in are limited.
 

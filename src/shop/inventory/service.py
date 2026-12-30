@@ -11,7 +11,8 @@ async def set_on_hand(
     session: AsyncSession, variant_id: UUID, on_hand: int
 ) -> StockItem:
     """Record how many pieces were counted in the warehouse."""
-    item = await session.get(StockItem, variant_id)
+    # Locked, because an order may be reserving pieces at this moment.
+    item = await session.get(StockItem, variant_id, with_for_update=True)
     if item is None:
         item = StockItem(variant_id=variant_id, on_hand=on_hand)
         session.add(item)
