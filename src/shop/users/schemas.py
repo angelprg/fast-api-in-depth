@@ -25,10 +25,17 @@ class UserRead(BaseModel):
     created_at: datetime
 
 
-class AccessToken(BaseModel):
+class TokenPair(BaseModel):
     """The field names come from the OAuth2 standard."""
 
     access_token: str
     token_type: Literal["bearer"] = "bearer"
     # In seconds.
     expires_in: int
+    refresh_token: str
+
+
+class RefreshRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    refresh_token: Annotated[str, Field(max_length=100)]

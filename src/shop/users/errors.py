@@ -24,3 +24,7 @@ class WrongCredentialsError(UnauthorizedError):
 class InvalidTokenError(UnauthorizedError):
     def __init__(self) -> None:
         super().__init__("The token is not valid or has expired.")
+
+
+class ReusedTokenError(InvalidTokenError):
+    """A refresh token was used twice, so one of the two senders is not its owner."""

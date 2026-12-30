@@ -108,6 +108,7 @@ protected_modules = [
     "shop.users.models",
     "shop.users.passwords",
     "shop.users.service",
+    "shop.users.sessions",
     "shop.users.tokens",
 ]
 allowed_importers = ["shop.users", "shop.models"]
@@ -115,7 +116,7 @@ allowed_importers = ["shop.users", "shop.models"]
 [[tool.importlinter.contracts]]
 name = "Business code does not know about HTTP"
 type = "forbidden"
-source_modules = ["shop.catalog.service", "shop.users.service"]
+source_modules = ["shop.catalog.service", "shop.users.service", "shop.users.sessions"]
 forbidden_modules = ["fastapi", "starlette"]
 # Only direct imports count. `shop.errors` needs FastAPI for its handlers.
 allow_indirect_imports = true
