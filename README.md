@@ -70,7 +70,28 @@ git switch main && git pull
 
 ## Architecture
 
-The project is an installable Python package named `shop`, in `src/shop`. Uvicorn, a web server, passes each request to a FastAPI application. Docker Compose can start the API together with PostgreSQL. Products can be created, listed, read, changed and deleted, and belong to a category. Each product has variants, such as sizes, with a SKU and a price. The product list can be filtered by category and price, sorted, and read page by page, and searched by text. People can register with an email address and a password, log in, stay logged in, and log out. Repeated attempts to log in are limited. Everybody can look at the catalog, but only accounts with the staff role can change it.
+The project is an installable Python package named `shop`, in `src/shop`. It is a modular monolith: one application, divided into modules that may only use the public parts of each other. Docker Compose runs it together with PostgreSQL and Redis.
+
+```mermaid
+flowchart LR
+    client([Client]) -->|HTTP| uvicorn
+
+    subgraph api [API process]
+        uvicorn[Uvicorn] --> app[FastAPI application]
+        app --> catalog[catalog module]
+        app --> users[users module]
+        catalog -->|who is calling?| users
+    end
+
+    migrate[Migrations, run once at the start] --> postgres
+    catalog --> postgres[(PostgreSQL)]
+    users --> postgres
+    users -->|login attempts| redis[(Redis)]
+```
+
+**Catalog.** Products belong to a category, and have variants, such as sizes, with a SKU and a price. The product list can be filtered by category and price, sorted, and read page by page. A full-text search finds products by their words. Everybody can look at the catalog, but only accounts with the staff role can change it.
+
+**Users.** People can register with an email address and a password, log in, stay logged in, and log out. Repeated attempts to log in are limited.
 
 | Path | Purpose |
 |---|---|
@@ -90,7 +111,7 @@ The project is an installable Python package named `shop`, in `src/shop`. Uvicor
 | `tests/` | The test suite, run with pytest |
 | `.github/workflows/ci.yml` | The checks GitHub runs on every pull request |
 | `Dockerfile` | Builds the image that runs the API |
-| `compose.yaml` | Starts the API and PostgreSQL together |
+| `compose.yaml` | Starts the API, PostgreSQL and Redis together |
 | `pyproject.toml` | Project metadata, dependencies, and build and tool settings |
 | `uv.lock` | The exact version of every dependency |
 | `.python-version` | The Python version uv uses for this project |
@@ -113,10 +134,10 @@ Create the virtual environment and install the project into it:
 uv sync
 ```
 
-Start PostgreSQL, and create the tables:
+Start PostgreSQL and Redis, and create the tables:
 
 ```bash
-docker compose up --detach --wait db
+docker compose up --detach --wait db redis
 ```
 
 ```bash
@@ -135,7 +156,7 @@ Open <http://127.0.0.1:8000/docs> for the interactive documentation, or call the
 curl http://127.0.0.1:8000/health
 ```
 
-Run the tests. They need PostgreSQL to be running, and use a database of their own named `shop_test`:
+Run the tests. They need PostgreSQL and Redis to be running, and use databases of their own, `shop_test` in PostgreSQL and number 1 in Redis:
 
 ```bash
 uv run pytest
@@ -143,7 +164,7 @@ uv run pytest
 
 ### Running in Docker
 
-This needs only Docker, not uv. Build the image, start PostgreSQL, run the migrations and start the API:
+This needs only Docker, not uv. Build the image, start PostgreSQL and Redis, run the migrations and start the API:
 
 ```bash
 docker compose up --build --detach --wait
