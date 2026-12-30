@@ -82,14 +82,16 @@ root_package = "shop"
 include_external_packages = true
 
 # A line may import from the lines below it, never from those above. `|` separates
-# modules that must not know each other, and `:` those that may.
+# modules that must not know each other, and `:` those that may. The catalog may ask
+# the users who is calling.
 [[tool.importlinter.contracts]]
 name = "Layers of the application"
 type = "layers"
 layers = [
     "shop.main",
     "shop.models",
-    "shop.catalog | shop.users",
+    "shop.catalog",
+    "shop.users",
     "shop.database : shop.pagination : shop.errors",
     "shop.config",
 ]
