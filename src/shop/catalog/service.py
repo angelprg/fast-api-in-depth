@@ -11,6 +11,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import joinedload, selectinload
 
 from shop.catalog.errors import (
     CategoryInUseError,
@@ -43,6 +44,10 @@ def constraint_errors(errors: dict[str, ShopError]) -> Iterator[None]:
         raise
 
 
+# What a response needs to know about a product, loaded in a fixed number of queries.
+WITH_DETAILS = (joinedload(Product.category), selectinload(Product.variants))
+
+
 async def create_category(session: AsyncSession, data: CategoryCreate) -> Category:
     category = Category(**data.model_dump())
     session.add(category)
@@ -72,6 +77,8 @@ async def flush_product(session: AsyncSession, product: Product) -> None:
         }
     ):
         await session.flush()
+    # Nothing is loaded yet for a new product, and an update may change the category.
+    await session.refresh(product, ["category", "variants"])
 
 
 async def create_product(session: AsyncSession, data: ProductCreate) -> Product:
@@ -83,12 +90,14 @@ async def create_product(session: AsyncSession, data: ProductCreate) -> Product:
 
 async def list_products(session: AsyncSession, limit: int) -> Sequence[Product]:
     # Ids are UUIDv7, which sort by creation time, so this puts the newest first.
-    query = select(Product).order_by(Product.id.desc()).limit(limit)
+    query = (
+        select(Product).options(*WITH_DETAILS).order_by(Product.id.desc()).limit(limit)
+    )
     return (await session.scalars(query)).all()
 
 
 async def get_product(session: AsyncSession, product_id: UUID) -> Product:
-    product = await session.get(Product, product_id)
+    product = await session.get(Product, product_id, options=WITH_DETAILS)
     if product is None:
         raise ProductNotFoundError(product_id)
     return product
@@ -112,8 +121,7 @@ async def add_variant(
     session: AsyncSession, product: Product, data: VariantCreate
 ) -> ProductVariant:
     variant = ProductVariant(**data.model_dump())
-    variants = await product.awaitable_attrs.variants
-    variants.append(variant)
+    product.variants.append(variant)
     with constraint_errors({"uq_product_variants_sku": SkuTakenError(variant.sku)}):
         await session.flush()
     return variant
@@ -122,10 +130,9 @@ async def add_variant(
 async def remove_variant(
     session: AsyncSession, product: Product, variant_id: UUID
 ) -> None:
-    variants = await product.awaitable_attrs.variants
-    for variant in variants:
+    for variant in product.variants:
         if variant.id == variant_id:
-            variants.remove(variant)
+            product.variants.remove(variant)
             await session.flush()
             return
     raise VariantNotFoundError(variant_id)

@@ -35,15 +35,17 @@ class Product(Base):
     # PostgreSQL fills this in, so every process uses the same clock.
     created_at: Mapped[datetime] = mapped_column(init=False, server_default=func.now())
 
-    # Not a column: SQLAlchemy finds the category through the foreign key when asked.
-    category: Mapped[Category | None] = relationship(init=False)
+    # Not columns. `lazy="raise"` forbids loading them one by one: every query states
+    # what it needs, or fails with a clear error.
+    category: Mapped[Category | None] = relationship(init=False, lazy="raise")
     # A product owns its variants: removing one from this list deletes it.
     # `passive_deletes` leaves the rows to ON DELETE CASCADE when the product goes.
     variants: Mapped[list[ProductVariant]] = relationship(
-        init=False,
+        default_factory=list,
         cascade="all, delete-orphan",
         passive_deletes=True,
         order_by="ProductVariant.sku",
+        lazy="raise",
     )
 
 

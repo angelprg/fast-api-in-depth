@@ -5,7 +5,6 @@ from fastapi import APIRouter, Query, status
 
 from shop.catalog import service
 from shop.catalog.dependencies import ExistingProduct
-from shop.catalog.models import Product
 from shop.catalog.schemas import (
     CategoryCreate,
     CategoryRead,
@@ -40,19 +39,11 @@ async def delete_category(category_id: UUID, session: SessionDep) -> None:
     await session.commit()
 
 
-async def to_product_read(product: Product) -> ProductRead:
-    # Related objects need a query, and queries need `await`. Once loaded, Pydantic can
-    # read them like any other attribute.
-    await product.awaitable_attrs.category
-    await product.awaitable_attrs.variants
-    return ProductRead.model_validate(product)
-
-
 @router.post("", status_code=status.HTTP_201_CREATED)
 async def create_product(data: ProductCreate, session: SessionDep) -> ProductRead:
     product = await service.create_product(session, data)
     await session.commit()
-    return await to_product_read(product)
+    return ProductRead.model_validate(product)
 
 
 @router.get("")
@@ -61,12 +52,12 @@ async def list_products(
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> list[ProductRead]:
     products = await service.list_products(session, limit)
-    return [await to_product_read(product) for product in products]
+    return [ProductRead.model_validate(product) for product in products]
 
 
 @router.get("/{product_id}")
 async def read_product(product: ExistingProduct) -> ProductRead:
-    return await to_product_read(product)
+    return ProductRead.model_validate(product)
 
 
 @router.patch("/{product_id}")
@@ -75,7 +66,7 @@ async def update_product(
 ) -> ProductRead:
     await service.update_product(session, product, data)
     await session.commit()
-    return await to_product_read(product)
+    return ProductRead.model_validate(product)
 
 
 @router.delete("/{product_id}", status_code=status.HTTP_204_NO_CONTENT)
