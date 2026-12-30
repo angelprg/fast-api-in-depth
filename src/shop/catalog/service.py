@@ -9,7 +9,7 @@ from contextlib import contextmanager
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, and_, select, tuple_
+from sqlalchemy import ColumnElement, and_, or_, select, tuple_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
@@ -31,6 +31,7 @@ from shop.catalog.schemas import (
     ProductQuery,
     ProductSort,
     ProductUpdate,
+    SearchQuery,
     VariantCreate,
 )
 from shop.errors import ShopError
@@ -163,6 +164,25 @@ async def list_products(
     last = page[-1]
     position = ProductPosition(sort=filters.sort, name=last.name, id=last.id)
     return page, encode_cursor(position)
+
+
+async def search_products(
+    session: AsyncSession, search: SearchQuery
+) -> Sequence[Product]:
+    query = (
+        select(Product)
+        .where(
+            or_(
+                # `autoescape` keeps `%` and `_` from acting as wildcards.
+                Product.name.icontains(search.q, autoescape=True),
+                Product.description.icontains(search.q, autoescape=True),
+            )
+        )
+        .order_by(Product.id.desc())
+        .limit(search.limit)
+        .options(*WITH_DETAILS)
+    )
+    return (await session.scalars(query)).all()
 
 
 async def get_product(session: AsyncSession, product_id: UUID) -> Product:

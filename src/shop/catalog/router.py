@@ -12,6 +12,8 @@ from shop.catalog.schemas import (
     ProductQuery,
     ProductRead,
     ProductUpdate,
+    SearchQuery,
+    SearchResults,
     VariantCreate,
     VariantRead,
 )
@@ -56,6 +58,18 @@ async def list_products(
     return Page(
         items=[ProductRead.model_validate(product) for product in products],
         next_cursor=next_cursor,
+    )
+
+
+# This must come before `/{product_id}`. FastAPI takes the first path that matches, and
+# would otherwise read "search" as a product id.
+@router.get("/search")
+async def search_products(
+    session: SessionDep, search: Annotated[SearchQuery, Query()]
+) -> SearchResults:
+    products = await service.search_products(session, search)
+    return SearchResults(
+        items=[ProductRead.model_validate(product) for product in products]
     )
 
 

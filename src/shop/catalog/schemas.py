@@ -147,6 +147,19 @@ class ProductQuery(BaseModel):
         return self
 
 
+class SearchQuery(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    q: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)
+    ]
+    limit: Annotated[int, Field(ge=1, le=100)] = 20
+
+
+class SearchResults(BaseModel):
+    items: list[ProductRead]
+
+
 class ProductPosition(BaseModel):
     """Where a page ended: the values of its last product that the sorting uses."""
 
