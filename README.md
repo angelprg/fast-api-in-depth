@@ -402,6 +402,7 @@ Then use the "Authorize" button on the same page. The user name is the email add
 | [64: Idempotent jobs](https://github.com/angelprg/fast-api-in-depth/pull/64) | `64-idempotent-jobs` | Why jobs run at least once, and how a repeated job sends one email |
 | [65: One action, two systems](https://github.com/angelprg/fast-api-in-depth/pull/65) | `65-dual-write` | **Problem:** the order is saved, but its job never reaches the queue |
 | [66: The transactional outbox](https://github.com/angelprg/fast-api-in-depth/pull/66) | `66-transactional-outbox` | Order and event in one transaction, a relay, and `SKIP LOCKED` |
+| [67: Scheduled jobs](https://github.com/angelprg/fast-api-in-depth/pull/67) | `67-scheduled-jobs` | Cron, a partial index, and orders that expire while the store confirms them |
 
 ## License
 
