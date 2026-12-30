@@ -59,4 +59,4 @@ async def test_locking_in_the_same_order_prevents_a_deadlock(
     same = await deadlock.main(engine, "AB", "AB")
 
     assert sum("deadlock detected" in result for result in crossed) == 1
-    assert same == ("Ana succeeds", "Ben succeeds")
+    assert same == ["Ana succeeds", "Ben succeeds"]

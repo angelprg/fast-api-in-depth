@@ -28,7 +28,7 @@ async def change(engine: AsyncEngine, name: str, rows: str) -> str:
     return f"{name} succeeds"
 
 
-async def main(engine: AsyncEngine, first: str, second: str) -> tuple[str, str]:
+async def main(engine: AsyncEngine, first: str, second: str) -> list[str]:
     async with engine.begin() as connection:
         await connection.execute(text("DROP TABLE IF EXISTS deadlock_example"))
         await connection.execute(
@@ -37,12 +37,12 @@ async def main(engine: AsyncEngine, first: str, second: str) -> tuple[str, str]:
         await connection.execute(
             text("INSERT INTO deadlock_example VALUES ('A', 0), ('B', 0)")
         )
-    results = await asyncio.gather(
+    for_ana, for_ben = await asyncio.gather(
         change(engine, "Ana", first), change(engine, "Ben", second)
     )
     async with engine.begin() as connection:
         await connection.execute(text("DROP TABLE deadlock_example"))
-    return results
+    return [for_ana, for_ben]
 
 
 async def run() -> None:
