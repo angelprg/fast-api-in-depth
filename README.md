@@ -39,11 +39,38 @@ Every step has a number, a branch and a pull request with the same content. Bran
 
 The pull requests of a topic are stacked: each one starts from the branch before it, so its diff shows only what that step adds.
 
+### Rebuilding it by hand
+
+Typing the project yourself teaches more than reading it. Every pull request has a **Build it by hand** section with all the commands of that step, in order, and a list of its commits with links to the files. The routine is the same each time:
+
+1. Create the branch from the previous step.
+2. Run the commands and write the files.
+3. Run the checks, then commit in the listed order.
+4. Push, and open a pull request against the previous branch.
+
+When all the pull requests of a topic are ready, merge them in order. Point each one at `main` first, then merge it with a merge commit and keep the branch. For pull request number 2, for example:
+
+```bash
+gh pr edit 2 --base main
+```
+
+```bash
+gh pr merge 2 --merge
+```
+
+Afterwards, update your local `main`:
+
+```bash
+git switch main && git pull
+```
+
+### More documents
+
 [ROADMAP.md](ROADMAP.md) lists all the planned steps. The [design document](docs/fastapi-catalog-tutorial-design.md) records the decisions behind them.
 
 ## Architecture
 
-The project is an installable Python package named `shop`, in `src/shop`. It runs as one process: Uvicorn, a web server, which passes each request to a FastAPI application. Products can be created, listed and read, and are kept in memory until the API restarts.
+The project is an installable Python package named `shop`, in `src/shop`. Uvicorn, a web server, passes each request to a FastAPI application. Docker Compose can start the API together with PostgreSQL, which the API does not use yet. Products can be created, listed and read, and are kept in memory until the API restarts.
 
 | Path | Purpose |
 |---|---|
@@ -56,6 +83,7 @@ The project is an installable Python package named `shop`, in `src/shop`. It run
 | `tests/` | The test suite, run with pytest |
 | `.github/workflows/ci.yml` | The checks GitHub runs on every pull request |
 | `Dockerfile` | Builds the image that runs the API |
+| `compose.yaml` | Starts the API and PostgreSQL together |
 | `pyproject.toml` | Project metadata, dependencies, and build and tool settings |
 | `uv.lock` | The exact version of every dependency |
 | `.python-version` | The Python version uv uses for this project |
@@ -98,16 +126,16 @@ uv run pytest
 
 ### Running in Docker
 
-This needs [Docker](https://docs.docker.com/get-started/get-docker/) instead of uv. Build the image:
+This needs [Docker](https://docs.docker.com/get-started/get-docker/) instead of uv. Build the image, and start the API and PostgreSQL:
 
 ```bash
-docker build --tag shop .
+docker compose up --build --detach --wait
 ```
 
-Start a container, and stop it with Ctrl+C:
+The API answers on <http://127.0.0.1:8000>. Stop everything, and keep the data:
 
 ```bash
-docker run --rm --interactive --tty --publish 8000:8000 shop
+docker compose down
 ```
 
 ### Changing the settings
@@ -140,7 +168,7 @@ Check the types:
 uv run mypy
 ```
 
-GitHub Actions runs the same checks and the tests on every pull request, and builds and starts the Docker image. The steps are in [`ci.yml`](.github/workflows/ci.yml).
+GitHub Actions runs the same checks and the tests on every pull request, and starts the Compose services. The steps are in [`ci.yml`](.github/workflows/ci.yml).
 
 ## Tutorial index
 
@@ -164,6 +192,7 @@ GitHub Actions runs the same checks and the tests on every pull request, and bui
 | [09: Dependency injection](https://github.com/angelprg/fast-api-in-depth/pull/9) | `09-dependency-injection` | `Depends`, the dependency graph, and replacing dependencies in tests |
 | [10: Error handling](https://github.com/angelprg/fast-api-in-depth/pull/10) | `10-error-handling` | Exception handlers, one error format, and keeping HTTP out of business errors |
 | [11: Async primer](https://github.com/angelprg/fast-api-in-depth/pull/11) | `11-async-primer` | Coroutines, the event loop, and choosing between `def` and `async def` |
+| [12: Docker Compose and PostgreSQL](https://github.com/angelprg/fast-api-in-depth/pull/12) | `12-compose-postgres` | Services, volumes and health checks, and why started is not the same as ready |
 
 ## License
 
