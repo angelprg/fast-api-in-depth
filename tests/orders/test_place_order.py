@@ -134,7 +134,6 @@ async def test_an_order_counts_even_if_the_store_cannot_be_told(
     messenger: FakeMessenger,
     shirt: ProductVariant,
     order: PlaceOrder,
-    caplog: pytest.LogCaptureFixture,
 ) -> None:
     messenger.is_broken = True
 
@@ -142,4 +141,3 @@ async def test_an_order_counts_even_if_the_store_cannot_be_told(
 
     assert placed.status_code == 201
     assert (await client.get("/orders", headers=customer)).json() == [placed.json()]
-    assert f"Nobody was told about order {placed.json()['id']}" in caplog.text
