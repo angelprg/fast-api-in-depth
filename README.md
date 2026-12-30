@@ -78,8 +78,11 @@ uv run python -c "import shop; print(shop.__doc__)"
 
 ## Tutorial index
 
-| Step | Branch | What it teaches |
+### 1. Foundations
+
+| Pull request | Branch | What it teaches |
 |---|---|---|
+| [01: Project setup with uv](https://github.com/angelprg/fast-api-in-depth/pull/1) | `01-project-setup` | Packages, virtual environments and lockfiles with uv and `pyproject.toml` |
 
 ## License
 
