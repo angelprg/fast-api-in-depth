@@ -121,6 +121,7 @@ flowchart LR
 | `src/shop/database.py` | The base of all models, and a database session per request |
 | `src/shop/errors.py` | Turns every error into the same response format |
 | `src/shop/pagination.py` | The format of a page of results |
+| `src/shop/values.py` | Money and quantities, with their rules |
 | `src/shop/catalog/` | The catalog module: what the store sells |
 | `src/shop/inventory/` | The inventory module: how many pieces there are |
 | `src/shop/cart/` | The cart module: what a customer wants to buy |
