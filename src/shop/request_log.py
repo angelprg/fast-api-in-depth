@@ -1,6 +1,7 @@
 import logging
 import re
 import time
+from http import HTTPStatus
 from uuid import uuid7
 
 from starlette.datastructures import Headers, MutableHeaders
@@ -53,7 +54,10 @@ class RequestLog:
         try:
             await self.app(scope, receive, send_with_id)
         finally:
-            logger.info(
+            # Somebody asks this every few seconds. Only a bad answer is news.
+            boring = scope["path"] == "/health/ready" and status == HTTPStatus.OK
+            logger.log(
+                logging.DEBUG if boring else logging.INFO,
                 "%s %s",
                 scope["method"],
                 # Without the part after `?`, which may contain personal data.

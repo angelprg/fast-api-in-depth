@@ -83,7 +83,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url="/openapi.json" if config.docs_enabled else None,
         responses=PROBLEM_RESPONSES,
         # Somebody asks for it every few seconds, and nobody wants to see that.
-        telemetry={"exclude": lambda scope: scope.get("path") == "/health"},
+        telemetry={"exclude": lambda scope: scope["path"].startswith("/health")},
         # Checked before the body is read, and so before we know who is calling. Images
         # go directly to the storage, so 1 MB is plenty for everything else.
         max_body_size=1024 * 1024,
