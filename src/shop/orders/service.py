@@ -1,4 +1,5 @@
 from collections.abc import Sequence
+from typing import NamedTuple
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -36,14 +37,27 @@ async def check_open_orders(session: AsyncSession, user_id: UUID, limit: int) ->
         raise TooManyOpenOrdersError(limit)
 
 
+class PlacedOrder(NamedTuple):
+    order: Order
+    # False if the same request had already been answered with this order.
+    is_new: bool
+
+
 async def place_order(
-    session: AsyncSession, user_id: UUID, max_open_orders: int
-) -> Order:
+    session: AsyncSession,
+    user_id: UUID,
+    max_open_orders: int,
+    idempotency_key: str | None = None,
+) -> PlacedOrder:
     """Turn the cart into an order. All of it succeeds, or nothing happens.
 
     Every step uses the same session, and so the same transaction. If one of them
     fails, nobody commits, and PostgreSQL discards the others.
     """
+    if idempotency_key is not None:
+        earlier = await find_by_key(session, user_id, idempotency_key)
+        if earlier is not None:
+            return PlacedOrder(earlier, is_new=False)
     await check_open_orders(session, user_id, max_open_orders)
     quantities = await cart_contents(session, user_id)
     if not quantities:
@@ -54,6 +68,7 @@ async def place_order(
     variants = await find_variants(session, quantities)
     order = Order(
         user_id=user_id,
+        idempotency_key=idempotency_key,
         lines=[
             OrderLine(
                 variant_id=variant_id,
@@ -70,6 +85,16 @@ async def place_order(
     await session.flush()
     # `created_at` was filled in by the database.
     await session.refresh(order, ["created_at"])
+    return PlacedOrder(order, is_new=True)
+
+
+async def find_by_key(session: AsyncSession, user_id: UUID, key: str) -> Order | None:
+    query = (
+        select(Order)
+        .where(Order.user_id == user_id, Order.idempotency_key == key)
+        .options(selectinload(Order.lines))
+    )
+    order: Order | None = await session.scalar(query)
     return order
 
 

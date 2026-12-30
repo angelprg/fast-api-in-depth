@@ -349,6 +349,7 @@ Then use the "Authorize" button on the same page. The user name is the email add
 | [52: Write skew](https://github.com/angelprg/fast-api-in-depth/pull/52) | `52-write-skew` | **Problem:** two correct transactions that break a rule together |
 | [53: Serializable transactions](https://github.com/angelprg/fast-api-in-depth/pull/53) | `53-serializable-isolation` | Isolation levels, repeating refused transactions, and what that costs |
 | [54: Did my order arrive?](https://github.com/angelprg/fast-api-in-depth/pull/54) | `54-duplicate-checkout` | **Problem:** a lost answer, and why neither repeating nor waiting is right |
+| [55: Idempotency keys](https://github.com/angelprg/fast-api-in-depth/pull/55) | `55-idempotency-keys` | Making `POST` safe to repeat, and why the key and the effect share a transaction |
 
 ## License
 

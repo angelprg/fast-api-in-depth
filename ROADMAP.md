@@ -2,7 +2,7 @@
 
 All 85 planned steps of the tutorial, in the order they are merged. One step is one pull request. The [README](README.md#tutorial-index) lists the steps that already have a PR, and the [design document](docs/fastapi-catalog-tutorial-design.md) explains the decisions behind the plan.
 
-**Progress:** steps 01 to 36 are merged, and steps 37 to 54 are open. There are 85 in total.
+**Progress:** steps 01 to 36 are merged, and steps 37 to 55 are open. There are 85 in total.
 
 How to read the tables:
 
@@ -100,7 +100,7 @@ How to read the tables:
 | 52 | `52-write-skew` | **Problem:** row locks are not enough | Limit on open orders per customer, broken by two checkouts | 49 |
 | 53 | `53-serializable-isolation` | `SERIALIZABLE` and retrying transactions | The limit holds, with retries on serialization failures | 52 |
 | 54 | `54-duplicate-checkout` | **Problem:** a repeated request creates two orders | Test that sends the same checkout twice | 39 |
-| 55 | `55-idempotency-keys` | Safe retries for `POST` | `Idempotency-Key` on checkout, with the response stored | 54 |
+| 55 | `55-idempotency-keys` | Safe retries for `POST` | `Idempotency-Key` on checkout, stored with the order | 54 |
 
 ## 8. Domain-driven design
 
