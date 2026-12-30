@@ -56,6 +56,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.serializable_sessions = create_sessions(
             engine.execution_options(isolation_level="SERIALIZABLE")
         )
+        replica = None
+        if config.replica_url:
+            replica = create_engine(config, "api", config.replica_url)
+            trace_queries(replica)
+            app.state.replica_sessions = create_sessions(replica)
         live_updates = LiveUpdates(redis)
         app.state.live_updates = live_updates
         async with (
@@ -67,6 +72,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         await cache_redis.aclose()
         await redis.aclose()
         await engine.dispose()
+        if replica:
+            await replica.dispose()
 
     app = FastAPI(
         # Requests that we send, and do not receive. Only for the documentation.
@@ -84,6 +91,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     app.state.settings = config
+    app.state.replica_sessions = None
     app.state.login_limiter = LoginLimiter(redis)
     app.state.page_cache = PageCache(cache_redis, config.product_cache_duration)
 

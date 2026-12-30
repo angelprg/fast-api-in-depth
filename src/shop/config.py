@@ -51,6 +51,8 @@ class Settings(BaseSettings):
     database_url: PostgresDsn = PostgresDsn(
         "postgresql+asyncpg://shop:shop@127.0.0.1:5432/shop"
     )
+    # A copy of the database that may only be read, and is always a little behind.
+    replica_url: PostgresDsn | None = None
     # Connections that stay open once they were needed, for each process. PostgreSQL
     # allows 100 in total by default.
     database_pool_size: Annotated[int, Field(ge=1)] = 15
