@@ -70,7 +70,7 @@ git switch main && git pull
 
 ## Architecture
 
-The project is an installable Python package named `shop`, in `src/shop`. Uvicorn, a web server, passes each request to a FastAPI application. Docker Compose can start the API together with PostgreSQL. Products can be created, listed, read, changed and deleted.
+The project is an installable Python package named `shop`, in `src/shop`. Uvicorn, a web server, passes each request to a FastAPI application. Docker Compose can start the API together with PostgreSQL. Products can be created, listed, read, changed and deleted, and belong to a category.
 
 | Path | Purpose |
 |---|---|
@@ -211,6 +211,12 @@ GitHub Actions runs the same checks and the tests on every pull request, and sta
 | [15: The first model](https://github.com/angelprg/fast-api-in-depth/pull/15) | `15-first-model` | SQLAlchemy 2 typed models, flushes, the identity map, and UUIDv7 keys |
 | [16: Migrations with Alembic](https://github.com/angelprg/fast-api-in-depth/pull/16) | `16-alembic-migrations` | Versioned changes to the tables, reviewing generated migrations, and detecting drift |
 | [17: Product CRUD](https://github.com/angelprg/fast-api-in-depth/pull/17) | `17-product-crud` | Router, service and model layers, flush and commit, and partial updates |
+
+### 3. Catalog
+
+| Pull request | Branch | What it teaches |
+|---|---|---|
+| [18: Categories](https://github.com/angelprg/fast-api-in-depth/pull/18) | `18-categories` | Foreign keys, relationships, and why lazy loading needs await |
 
 ## License
 
