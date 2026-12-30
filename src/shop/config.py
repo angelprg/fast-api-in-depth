@@ -1,4 +1,9 @@
-from pydantic import PostgresDsn
+import secrets
+from datetime import timedelta
+from typing import Annotated
+
+from fastapi import Depends, Request
+from pydantic import Field, PostgresDsn, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -18,3 +23,17 @@ class Settings(BaseSettings):
     database_url: PostgresDsn = PostgresDsn(
         "postgresql+asyncpg://shop:shop@127.0.0.1:5432/shop"
     )
+    # Whoever knows this can log in as anybody. A fixed default would be public, in
+    # this file. A random one is safe, but every restart logs everybody out.
+    jwt_secret: Annotated[SecretStr, Field(min_length=32)] = Field(
+        default_factory=lambda: SecretStr(secrets.token_urlsafe(32))
+    )
+    access_token_lifetime: timedelta = timedelta(minutes=15)
+
+
+def get_settings(request: Request) -> Settings:
+    settings: Settings = request.app.state.settings
+    return settings
+
+
+SettingsDep = Annotated[Settings, Depends(get_settings)]
