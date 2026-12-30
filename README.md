@@ -70,7 +70,7 @@ git switch main && git pull
 
 ## Architecture
 
-The project is an installable Python package named `shop`, in `src/shop`. It is a modular monolith: one application, divided into modules that may only use the public parts of each other. Docker Compose runs it together with PostgreSQL and Redis.
+The project is an installable Python package named `shop`, in `src/shop`. It is a modular monolith: one application, divided into modules that may only use the public parts of each other. Docker Compose runs it together with PostgreSQL, Redis and Mailpit, a mail server for testing.
 
 ```mermaid
 flowchart LR
@@ -82,6 +82,7 @@ flowchart LR
         orders -->|contents| cart
         orders -->|names and prices| catalog
         orders -->|reserve| inventory
+        notifications[notifications module] -->|implements its port| orders
         app --> cart[cart module]
         cart -->|names and prices| catalog
         cart -->|what is available?| inventory
@@ -96,6 +97,7 @@ flowchart LR
     catalog --> postgres[(PostgreSQL)]
     orders --> postgres
     cart --> postgres
+    notifications -->|email| mail[Mailpit]
     inventory --> postgres
     users --> postgres
     users -->|login attempts| redis[(Redis)]
@@ -107,7 +109,7 @@ flowchart LR
 
 **Cart.** Each customer has one cart. It shows current prices and warns when there are not enough pieces, but it does not reserve anything.
 
-**Orders.** Placing an order copies the names and prices from the catalog, reserves the pieces and empties the cart, all in one transaction. The staff then confirm the order, which takes the pieces out of the warehouse, or cancel it, which makes them available again. Placing an order is not safe yet when two customers order the last piece at the same moment. Topic 7 of the tutorial is about that.
+**Orders.** Placing an order copies the names and prices from the catalog, reserves the pieces and empties the cart, all in one transaction. The store and the customer receive an email. Mailpit catches it, and shows it at <http://127.0.0.1:8025>. The staff then confirm the order, which takes the pieces out of the warehouse, or cancel it, which makes them available again. Placing an order is not safe yet when two customers order the last piece at the same moment. Topic 7 of the tutorial is about that.
 
 **Users.** People can register with an email address and a password, log in, stay logged in, and log out. Repeated attempts to log in are limited.
 
@@ -123,6 +125,7 @@ flowchart LR
 | `src/shop/inventory/` | The inventory module: how many pieces there are |
 | `src/shop/cart/` | The cart module: what a customer wants to buy |
 | `src/shop/orders/` | The orders module: what a customer has bought |
+| `src/shop/notifications/` | Tells the store and the customer about orders, by email |
 | `src/shop/seed.py` | Fills the database with made-up products, for measurements |
 | `src/shop/users/` | The users module: accounts and passwords |
 | `src/shop/make_staff.py` | Gives an account the staff role |
@@ -132,7 +135,7 @@ flowchart LR
 | `tests/` | The test suite, run with pytest |
 | `.github/workflows/ci.yml` | The checks GitHub runs on every pull request |
 | `Dockerfile` | Builds the image that runs the API |
-| `compose.yaml` | Starts the API, PostgreSQL and Redis together |
+| `compose.yaml` | Starts the API, PostgreSQL, Redis and a mail server together |
 | `pyproject.toml` | Project metadata, dependencies, and build and tool settings |
 | `uv.lock` | The exact version of every dependency |
 | `.python-version` | The Python version uv uses for this project |
@@ -155,10 +158,10 @@ Create the virtual environment and install the project into it:
 uv sync
 ```
 
-Start PostgreSQL and Redis, and create the tables:
+Start PostgreSQL, Redis and a mail server for testing, and create the tables:
 
 ```bash
-docker compose up --detach --wait db redis
+docker compose up --detach --wait db redis mail
 ```
 
 ```bash
@@ -185,7 +188,7 @@ uv run pytest
 
 ### Running in Docker
 
-This needs only Docker, not uv. Build the image, start PostgreSQL and Redis, run the migrations and start the API:
+This needs only Docker, not uv. Build the image, start PostgreSQL, Redis and the mail server, run the migrations and start the API:
 
 ```bash
 docker compose up --build --detach --wait
