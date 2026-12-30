@@ -3,7 +3,7 @@ from uuid import uuid7
 import pytest
 from httpx2 import AsyncClient
 from sqlalchemy import select
-from sqlalchemy.exc import MissingGreenlet
+from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from shop.catalog.models import Category, Product
@@ -77,7 +77,7 @@ async def test_only_an_empty_category_can_be_deleted(client: AsyncClient) -> Non
     assert (refused.status_code, accepted.status_code) == (409, 204)
 
 
-async def test_reading_a_related_object_without_await_fails(
+async def test_a_related_object_must_be_loaded_by_the_query(
     session: AsyncSession,
 ) -> None:
     category = Category(name="Shirts", slug="shirts")
@@ -85,12 +85,9 @@ async def test_reading_a_related_object_without_await_fails(
     await session.flush()
     session.add(Product(name="Red shirt", slug="red-shirt", category_id=category.id))
     await session.flush()
-    # Forget all objects. Otherwise the category is found in memory, without a query.
     session.expunge_all()
+
     product = (await session.scalars(select(Product))).one()
 
-    with pytest.raises(MissingGreenlet):
+    with pytest.raises(InvalidRequestError, match="lazy='raise'"):
         _ = product.category
-    loaded = await product.awaitable_attrs.category
-    assert loaded is not None
-    assert loaded.slug == "shirts"

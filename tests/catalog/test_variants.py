@@ -80,11 +80,8 @@ async def test_deleting_a_product_deletes_its_variants(
 async def test_the_database_itself_refuses_a_negative_price(
     session: AsyncSession,
 ) -> None:
-    product = Product(name="Red shirt", slug="red-shirt")
-    session.add(product)
-    await session.flush()
-    variants = await product.awaitable_attrs.variants
-    variants.append(ProductVariant(sku="SHIRT-M", name="Size M", price_minor=-1))
+    free_shirt = ProductVariant(sku="SHIRT-M", name="Size M", price_minor=-1)
+    session.add(Product(name="Red shirt", slug="red-shirt", variants=[free_shirt]))
 
     with pytest.raises(IntegrityError, match="price_not_negative"):
         await session.flush()
