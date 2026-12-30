@@ -8,6 +8,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from shop.database import Base
 from shop.orders.errors import EmptyCartError, InvalidTransitionError
+from shop.orders.events import Event, OrderPlaced
 from shop.values import Money, Quantity
 
 
@@ -74,7 +75,19 @@ class Order(Base):
     ) -> Order:
         if not lines:
             raise EmptyCartError
-        return cls(user_id=user_id, idempotency_key=idempotency_key, lines=lines)
+        order = cls(user_id=user_id, idempotency_key=idempotency_key, lines=lines)
+        order.events.append(OrderPlaced(order.id))
+        return order
+
+    @property
+    def events(self) -> list[Event]:
+        """What has happened to this order since it was loaded. Not a column.
+
+        Created on first use, because SQLAlchemy does not call `__init__` for objects
+        that come from the database.
+        """
+        events: list[Event] = self.__dict__.setdefault("_events", [])
+        return events
 
     def confirm(self) -> None:
         """The store accepts the order."""

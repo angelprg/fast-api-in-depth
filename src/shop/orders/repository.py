@@ -17,8 +17,11 @@ class OrderRepository:
 
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
+        # Every order that this unit of work has dealt with.
+        self.seen: set[Order] = set()
 
     async def add(self, order: Order) -> None:
+        self.seen.add(order)
         self.session.add(order)
         await self.session.flush()
         # `created_at` was filled in by the database.
@@ -30,6 +33,7 @@ class OrderRepository:
         )
         if order is None:
             raise OrderNotFoundError(order_id)
+        self.seen.add(order)
         return order
 
     async def find_by_key(self, user_id: UUID, key: str) -> Order | None:

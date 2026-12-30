@@ -6,6 +6,7 @@ from uuid import uuid7
 import pytest
 
 from shop.orders.errors import EmptyCartError, InvalidTransitionError
+from shop.orders.events import OrderPlaced
 from shop.orders.models import Order, OrderLine, OrderStatus
 from shop.values import Money, Quantity
 
@@ -25,6 +26,12 @@ def test_an_order_adds_up_its_lines() -> None:
 
     assert order.status is OrderStatus.PENDING
     assert order.total == Money(4498)
+
+
+def test_an_order_records_that_it_was_placed() -> None:
+    order = Order.place(uuid7(), [make_line()])
+
+    assert order.events == [OrderPlaced(order.id)]
 
 
 def test_an_order_needs_a_line() -> None:
