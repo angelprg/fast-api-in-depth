@@ -4,6 +4,7 @@ import async_primer
 import deadlock
 import email_clients
 import endpoint_threads
+import isolation_levels
 import task_groups
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncEngine
@@ -60,3 +61,14 @@ async def test_locking_in_the_same_order_prevents_a_deadlock(
 
     assert sum("deadlock detected" in result for result in crossed) == 1
     assert same == ["Ana succeeds", "Ben succeeds"]
+
+
+async def test_only_serializable_transactions_keep_the_rule(
+    engine: AsyncEngine,
+) -> None:
+    orders = [
+        (await isolation_levels.main(engine, level))[0]
+        for level in isolation_levels.LEVELS
+    ]
+
+    assert orders == [4, 4, 3]
