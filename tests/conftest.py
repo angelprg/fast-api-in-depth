@@ -7,6 +7,7 @@ from alembic import command
 from alembic.config import Config
 from fastapi import FastAPI
 from httpx2 import ASGITransport, AsyncClient
+from mail_server import MailServer
 from pydantic import RedisDsn
 from redis.asyncio import Redis
 from sqlalchemy import URL, Connection, event, make_url, text
@@ -22,6 +23,8 @@ from shop.config import Settings
 from shop.database import get_session
 from shop.inventory.models import StockItem
 from shop.main import create_app
+from shop.orders.errors import MessengerError
+from shop.orders.ports import OrderMessage
 from shop.users.dependencies import require_staff
 from shop.users.models import User
 from shop.users.tokens import create_access_token
@@ -146,8 +149,34 @@ def everybody_is_staff(app: FastAPI) -> None:
     app.dependency_overrides[require_staff] = lambda: None
 
 
+class FakeMessenger:
+    """Fulfils the port `OrderMessenger` without sending anything."""
+
+    def __init__(self) -> None:
+        self.messages: list[OrderMessage] = []
+        self.is_broken = False
+
+    async def order_placed(self, message: OrderMessage) -> None:
+        if self.is_broken:
+            raise MessengerError
+        self.messages.append(message)
+
+
 @pytest.fixture
-async def client(app: FastAPI) -> AsyncIterator[AsyncClient]:
+def messenger(app: FastAPI) -> FakeMessenger:
+    messenger = FakeMessenger()
+    app.state.order_messenger = messenger
+    return messenger
+
+
+@pytest.fixture
+def mail_server() -> Iterator[MailServer]:
+    with MailServer() as server:
+        yield server
+
+
+@pytest.fixture
+async def client(app: FastAPI, messenger: FakeMessenger) -> AsyncIterator[AsyncClient]:
     """Calls the app in the event loop of the test, so both can share a connection."""
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:

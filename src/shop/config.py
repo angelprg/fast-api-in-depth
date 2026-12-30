@@ -3,7 +3,7 @@ from datetime import timedelta
 from typing import Annotated
 
 from fastapi import Depends, Request
-from pydantic import Field, PostgresDsn, RedisDsn, SecretStr
+from pydantic import EmailStr, Field, PostgresDsn, RedisDsn, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -25,6 +25,12 @@ class Settings(BaseSettings):
     )
     # The number at the end selects one of the separate databases inside Redis.
     redis_url: RedisDsn = RedisDsn("redis://127.0.0.1:6379/0")
+    # The mail server. The default is the test server in compose.yaml.
+    smtp_host: str = "127.0.0.1"
+    smtp_port: int = 1025
+    mail_from: EmailStr = "shop@example.com"
+    # Where the store receives its orders.
+    store_email: EmailStr = "orders@example.com"
     # Whoever knows this can log in as anybody. A fixed default would be public, in
     # this file. A random one is safe, but every restart logs everybody out.
     jwt_secret: Annotated[SecretStr, Field(min_length=32)] = Field(

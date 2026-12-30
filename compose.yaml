@@ -8,6 +8,7 @@ services:
       # Inside the Compose network, a service is reachable by its name.
       SHOP_DATABASE_URL: postgresql+asyncpg://shop:shop@db:5432/shop
       SHOP_REDIS_URL: redis://redis:6379/0
+      SHOP_SMTP_HOST: mail
     depends_on:
       db:
         condition: service_healthy
@@ -29,6 +30,8 @@ services:
         condition: service_completed_successfully
       redis:
         condition: service_healthy
+      mail:
+        condition: service_healthy
     develop:
       watch:
         - action: sync+restart
@@ -36,6 +39,18 @@ services:
           target: /app/src
         - action: rebuild
           path: uv.lock
+
+  # Accepts every email and delivers none. Read them at http://127.0.0.1:8025.
+  mail:
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
 
   # Holds only counters that expire. Without a volume, a restart forgets them.
   redis:

@@ -1,6 +1,7 @@
+from http import HTTPStatus
 from uuid import UUID
 
-from shop.errors import ConflictError, NotFoundError
+from shop.errors import ConflictError, NotFoundError, ShopError
 from shop.orders.models import OrderStatus
 
 
@@ -17,3 +18,12 @@ class OrderNotFoundError(NotFoundError):
 class InvalidTransitionError(ConflictError):
     def __init__(self, current: OrderStatus, wanted: OrderStatus) -> None:
         super().__init__(f"The order is {current}, so it cannot become {wanted}.")
+
+
+class MessengerError(ShopError):
+    """The store could not be told about an order."""
+
+    status = HTTPStatus.SERVICE_UNAVAILABLE
+
+    def __init__(self) -> None:
+        super().__init__("The store cannot be reached. Please try again later.")

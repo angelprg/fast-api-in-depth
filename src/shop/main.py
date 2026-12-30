@@ -13,6 +13,8 @@ from shop.catalog.router import router as product_router
 from shop.config import Settings
 from shop.errors import PROBLEM_RESPONSES, add_error_handlers
 from shop.inventory.router import router as stock_router
+from shop.notifications.email import EmailMessenger
+from shop.orders.ports import OrderMessenger
 from shop.orders.router import router as order_router
 from shop.users.login_limit import LoginLimiter
 from shop.users.router import auth_router
@@ -50,6 +52,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.state.settings = config
     app.state.login_limiter = LoginLimiter(redis)
+    # `app.state` accepts anything. The annotation is what makes mypy compare the
+    # adapter with its port.
+    messenger: OrderMessenger = EmailMessenger(config)
+    app.state.order_messenger = messenger
 
     app.add_middleware(
         CORSMiddleware,

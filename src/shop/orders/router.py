@@ -4,6 +4,7 @@ from fastapi import APIRouter, status
 
 from shop.database import SessionDep
 from shop.orders import service
+from shop.orders.ports import OrderMessengerDep
 from shop.orders.schemas import OrderRead
 from shop.users.dependencies import CurrentUser, StaffOnly
 
@@ -12,8 +13,12 @@ router = APIRouter(prefix="/orders", tags=["orders"])
 
 # There is no body: the order consists of what is in the cart.
 @router.post("", status_code=status.HTTP_201_CREATED)
-async def place_order(user: CurrentUser, session: SessionDep) -> OrderRead:
+async def place_order(
+    user: CurrentUser, session: SessionDep, messenger: OrderMessengerDep
+) -> OrderRead:
     order = await service.place_order(session, user.id)
+    # Before the commit: an order that the store never hears about must not exist.
+    await messenger.order_placed(service.order_message(order, user.email))
     await session.commit()
     return OrderRead.model_validate(order)
 

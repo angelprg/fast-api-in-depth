@@ -91,6 +91,7 @@ type = "layers"
 layers = [
     "shop.main",
     "shop.models",
+    "shop.notifications",
     "shop.orders",
     "shop.cart",
     "shop.catalog | shop.inventory",
