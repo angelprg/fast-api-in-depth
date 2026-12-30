@@ -133,7 +133,7 @@ class ProductQuery(BaseModel):
     max_price: Annotated[int, Field(ge=0)] | None = None
     sort: ProductSort = ProductSort.NEWEST
     limit: Annotated[int, Field(ge=1, le=100)] = 20
-    offset: Annotated[int, Field(ge=0)] = 0
+    cursor: str | None = None
 
     # Runs after all fields were checked, so it can compare them with each other.
     @model_validator(mode="after")
@@ -145,3 +145,11 @@ class ProductQuery(BaseModel):
         ):
             raise ValueError("min_price must not be greater than max_price")
         return self
+
+
+class ProductPosition(BaseModel):
+    """Where a page ended: the values of its last product that the sorting uses."""
+
+    sort: ProductSort
+    name: str
+    id: UUID

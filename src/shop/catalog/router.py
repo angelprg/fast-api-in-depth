@@ -52,12 +52,10 @@ async def create_product(data: ProductCreate, session: SessionDep) -> ProductRea
 async def list_products(
     session: SessionDep, filters: Annotated[ProductQuery, Query()]
 ) -> Page[ProductRead]:
-    products, total = await service.list_products(session, filters)
+    products, next_cursor = await service.list_products(session, filters)
     return Page(
         items=[ProductRead.model_validate(product) for product in products],
-        total=total,
-        limit=filters.limit,
-        offset=filters.offset,
+        next_cursor=next_cursor,
     )
 
 
