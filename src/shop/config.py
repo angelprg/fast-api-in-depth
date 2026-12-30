@@ -29,6 +29,8 @@ class Settings(BaseSettings):
         default_factory=lambda: SecretStr(secrets.token_urlsafe(32))
     )
     access_token_lifetime: timedelta = timedelta(minutes=15)
+    # How long somebody stays logged in at most.
+    refresh_token_lifetime: timedelta = timedelta(days=30)
 
 
 def get_settings(request: Request) -> Settings:
