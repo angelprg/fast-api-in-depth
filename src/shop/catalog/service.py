@@ -9,7 +9,7 @@ from contextlib import contextmanager
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, and_, func, select
+from sqlalchemy import ColumnElement, and_, select, tuple_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
@@ -27,12 +27,14 @@ from shop.catalog.models import Category, Product, ProductVariant
 from shop.catalog.schemas import (
     CategoryCreate,
     ProductCreate,
+    ProductPosition,
     ProductQuery,
     ProductSort,
     ProductUpdate,
     VariantCreate,
 )
 from shop.errors import ShopError
+from shop.pagination import InvalidCursorError, decode_cursor, encode_cursor
 
 
 @contextmanager
@@ -121,22 +123,46 @@ def matching(filters: ProductQuery) -> list[ColumnElement[bool]]:
     return conditions
 
 
+def after(position: ProductPosition) -> ColumnElement[bool]:
+    """The condition for everything that comes after a position in its sort order."""
+    match position.sort:
+        case ProductSort.NEWEST:
+            return Product.id < position.id
+        case ProductSort.OLDEST:
+            return Product.id > position.id
+        case ProductSort.NAME:
+            # Compares like words in a dictionary: by name, then by id if equal.
+            last = (position.name, position.id)
+            return tuple_(Product.name, Product.id) > last
+
+
 async def list_products(
     session: AsyncSession, filters: ProductQuery
-) -> tuple[Sequence[Product], int]:
-    """Return one page of products, and how many products match in total."""
+) -> tuple[Sequence[Product], str | None]:
+    """Return one page of products, and the cursor of the next page."""
     conditions = matching(filters)
+    if filters.cursor is not None:
+        position = decode_cursor(filters.cursor, ProductPosition)
+        if position.sort != filters.sort:
+            raise InvalidCursorError
+        conditions.append(after(position))
+
     query = (
         select(Product)
         .where(*conditions)
         .order_by(*SORT_ORDERS[filters.sort])
-        .limit(filters.limit)
-        .offset(filters.offset)
+        # One more than needed, to find out whether there is a next page.
+        .limit(filters.limit + 1)
         .options(*WITH_DETAILS)
     )
     products = (await session.scalars(query)).all()
-    total = await session.scalar(select(func.count(Product.id)).where(*conditions))
-    return products, total or 0
+    if len(products) <= filters.limit:
+        return products, None
+
+    page = products[: filters.limit]
+    last = page[-1]
+    position = ProductPosition(sort=filters.sort, name=last.name, id=last.id)
+    return page, encode_cursor(position)
 
 
 async def get_product(session: AsyncSession, product_id: UUID) -> Product:
