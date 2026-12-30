@@ -43,11 +43,12 @@ The pull requests of a topic are stacked: each one starts from the branch before
 
 ## Architecture
 
-The project is an installable Python package named `shop`, in `src/shop`. It runs as one process: Uvicorn, a web server, which passes each request to a FastAPI application. The only endpoint is `GET /health`.
+The project is an installable Python package named `shop`, in `src/shop`. It runs as one process: Uvicorn, a web server, which passes each request to a FastAPI application. Products can be created, listed and read, and are kept in memory until the API restarts.
 
 | Path | Purpose |
 |---|---|
 | `src/shop/main.py` | Builds the FastAPI application |
+| `src/shop/health.py` | The health endpoint |
 | `src/shop/config.py` | Settings, read from environment variables |
 | `src/shop/catalog/` | The catalog module: what the store sells |
 | `tests/` | The test suite, run with pytest |
@@ -157,6 +158,7 @@ GitHub Actions runs the same checks and the tests on every pull request, and bui
 | Pull request | Branch | What it teaches |
 |---|---|---|
 | [07: Pydantic schemas](https://github.com/angelprg/fast-api-in-depth/pull/7) | `07-pydantic-schemas` | How Pydantic v2 validates and converts data, `Annotated` and the `type` statement |
+| [08: Routing and parameters](https://github.com/angelprg/fast-api-in-depth/pull/8) | `08-routing-and-parameters` | How FastAPI fills function arguments from the path, the query string and the body |
 
 ## License
 
