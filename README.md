@@ -392,6 +392,7 @@ Then use the "Authorize" button on the same page. The user name is the email add
 | [62: A job queue](https://github.com/angelprg/fast-api-in-depth/pull/62) | `62-job-queue` | Queues, workers and acknowledgement. The options compared, and why Taskiq |
 | [63: Retries](https://github.com/angelprg/fast-api-in-depth/pull/63) | `63-job-retries` | Exponential backoff, jitter, and a place for jobs that failed |
 | [64: Idempotent jobs](https://github.com/angelprg/fast-api-in-depth/pull/64) | `64-idempotent-jobs` | Why jobs run at least once, and how a repeated job sends one email |
+| [65: One action, two systems](https://github.com/angelprg/fast-api-in-depth/pull/65) | `65-dual-write` | **Problem:** the order is saved, but its job never reaches the queue |
 
 ## License
 
