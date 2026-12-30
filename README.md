@@ -81,6 +81,7 @@ The project is an installable Python package named `shop`, in `src/shop`. Uvicor
 | `src/shop/errors.py` | Turns every error into the same response format |
 | `src/shop/pagination.py` | The format of a page of results |
 | `src/shop/catalog/` | The catalog module: what the store sells |
+| `src/shop/seed.py` | Fills the database with made-up products, for measurements |
 | `src/shop/models.py` | Imports the models of all modules, for the migrations |
 | `migrations/` | One script for each change to the tables |
 | `examples/` | Small scripts that show one idea outside the product |
