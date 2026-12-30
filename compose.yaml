@@ -5,6 +5,9 @@ services:
       # Only this machine can connect. Without 127.0.0.1, Docker opens the port to the
       # whole network.
       - "127.0.0.1:8000:8000"
+    environment:
+      # Inside the Compose network, the database is reachable by its service name.
+      SHOP_DATABASE_URL: postgresql+asyncpg://shop:shop@db:5432/shop
     depends_on:
       db:
         condition: service_healthy

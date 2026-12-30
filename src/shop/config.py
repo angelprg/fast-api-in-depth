@@ -1,3 +1,4 @@
+from pydantic import PostgresDsn
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,3 +14,7 @@ class Settings(BaseSettings):
 
     app_name: str = "Shop API"
     docs_enabled: bool = True
+    # `postgresql` is the database, and `asyncpg` the driver SQLAlchemy talks through.
+    database_url: PostgresDsn = PostgresDsn(
+        "postgresql+asyncpg://shop:shop@127.0.0.1:5432/shop"
+    )

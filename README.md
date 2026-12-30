@@ -70,13 +70,14 @@ git switch main && git pull
 
 ## Architecture
 
-The project is an installable Python package named `shop`, in `src/shop`. Uvicorn, a web server, passes each request to a FastAPI application. Docker Compose can start the API together with PostgreSQL, which the API does not use yet. Products can be created, listed and read, and are kept in memory until the API restarts.
+The project is an installable Python package named `shop`, in `src/shop`. Uvicorn, a web server, passes each request to a FastAPI application. Docker Compose can start the API together with PostgreSQL. The API can open database sessions, but no endpoint uses them yet. Products can be created, listed and read, and are kept in memory until the API restarts.
 
 | Path | Purpose |
 |---|---|
 | `src/shop/main.py` | Builds the FastAPI application |
 | `src/shop/health.py` | The health endpoint |
 | `src/shop/config.py` | Settings, read from environment variables |
+| `src/shop/database.py` | Gives each request a database session |
 | `src/shop/errors.py` | Turns every error into the same response format |
 | `src/shop/catalog/` | The catalog module: what the store sells |
 | `examples/` | Small scripts that show one idea outside the product |
@@ -193,6 +194,7 @@ GitHub Actions runs the same checks and the tests on every pull request, and sta
 | [10: Error handling](https://github.com/angelprg/fast-api-in-depth/pull/10) | `10-error-handling` | Exception handlers, one error format, and keeping HTTP out of business errors |
 | [11: Async primer](https://github.com/angelprg/fast-api-in-depth/pull/11) | `11-async-primer` | Coroutines, the event loop, and choosing between `def` and `async def` |
 | [12: Docker Compose and PostgreSQL](https://github.com/angelprg/fast-api-in-depth/pull/12) | `12-compose-postgres` | Services, volumes and health checks, and why started is not the same as ready |
+| [13: The database session](https://github.com/angelprg/fast-api-in-depth/pull/13) | `13-database-session` | Engine, connection pool, session and unit of work, and the application lifespan |
 
 ## License
 
