@@ -10,6 +10,7 @@ services:
       # Inside the Compose network, a service is reachable by its name.
       SHOP_DATABASE_URL: postgresql+asyncpg://shop:shop@db:5432/shop
       SHOP_REDIS_URL: redis://redis:6379/0
+      SHOP_CACHE_URL: redis://redis:6379/2
       SHOP_SMTP_HOST: mail
       # Browsers use SHOP_STORAGE_PUBLIC_URL, whose default is right for this laptop.
       SHOP_STORAGE_URL: http://storage:9000
