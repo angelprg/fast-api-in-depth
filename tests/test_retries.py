@@ -31,12 +31,12 @@ async def messages(redis: Redis, queue: str) -> list[str]:
     return [fields[b"data"].decode() for _, fields in entries]
 
 
-async def fail(broker: AsyncBroker, attempt: int) -> None:
+async def fail(broker: AsyncBroker, attempt: int, **labels: object) -> None:
     """Report a failure to the middleware, as a worker does."""
     message = TaskiqMessage(
         task_id="job-1",
         task_name="announce_order",
-        labels={"attempt": attempt},
+        labels={"attempt": attempt, **labels},
         args=["some-id"],
         kwargs={},
     )
@@ -91,3 +91,11 @@ async def test_failed_jobs_get_another_chance(
     [job] = await messages(redis, "jobs")
     assert "job-1" in job
     assert "no answer" not in job
+
+
+async def test_a_job_with_a_timetable_is_not_repeated(
+    broker: AsyncBroker, redis: Redis
+) -> None:
+    await fail(broker, attempt=1, runs_regularly=True)
+
+    assert await redis.keys("schedule:*") == []
