@@ -142,7 +142,7 @@ flowchart LR
 | Path | Purpose |
 |---|---|
 | `src/shop/main.py` | Builds the FastAPI application |
-| `src/shop/health.py` | The health endpoint |
+| `src/shop/health.py` | Tells others whether a process is alive, and whether it is ready for requests |
 | `src/shop/jobs.py` | The job queue: what goes in, and what the workers do |
 | `src/shop/logs.py`, `src/shop/request_log.py` | The log of all processes, with an id for each request |
 | `src/shop/telemetry.py`, `src/shop/backlog.py` | Measurements of requests, jobs and waiting work, and traces |
@@ -467,6 +467,12 @@ Then use the "Authorize" button on the same page. The user name is the email add
 | [78: Cache invalidation](https://github.com/angelprg/fast-api-in-depth/pull/78) | `78-cache-invalidation` | Notes after the commit, versions against slow readers, and one load for a whole crowd |
 | [79: Multiple workers](https://github.com/angelprg/fast-api-in-depth/pull/79) | `79-multiple-workers` | Stateless processes, a key that all of them share, and dividing the database connections |
 | [80: Read replicas](https://github.com/angelprg/fast-api-in-depth/pull/80) | `80-read-replicas` | Streaming replication, lag, and seeing your own changes |
+
+### 13. Production readiness
+
+| Pull request | Branch | What it teaches |
+|---|---|---|
+| [81: Health checks](https://github.com/angelprg/fast-api-in-depth/pull/81) | `81-health-checks` | Alive or ready: two questions, two reactions, and why the first one must not ask the database |
 
 ## License
 
