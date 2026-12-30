@@ -43,15 +43,34 @@ async def test_a_search_needs_at_least_two_characters(client: AsyncClient) -> No
     assert response.status_code == 422
 
 
-STEP_28 = "Pattern search compares characters, not words. Step 28 fixes this."
-
-
-@pytest.mark.xfail(strict=True, reason=STEP_28)
 async def test_words_match_in_any_order_and_form(client: AsyncClient) -> None:
     assert await search(client, "wool coats") == ["coat"]
 
 
-@pytest.mark.xfail(strict=True, reason=STEP_28)
 async def test_a_match_in_the_name_comes_first(client: AsyncClient) -> None:
     # The coat is newer, but its description only mentions a shirt.
     assert await search(client, "blue shirt") == ["shirt", "coat"]
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ('"blue shirt" -wool', ["shirt"]),
+        ("cotton or wool", ["coat", "shirt"]),
+        ("the", []),
+        ("-- '); (((", []),
+    ],
+)
+async def test_people_can_write_queries_like_in_a_search_engine(
+    client: AsyncClient, text: str, expected: list[str]
+) -> None:
+    assert await search(client, text) == expected
+
+
+async def test_a_changed_product_is_found_by_its_new_words(client: AsyncClient) -> None:
+    product = (await client.get("/products/search?q=coat")).json()["items"][0]
+
+    await client.patch(f"/products/{product['id']}", json={"name": "Parka"})
+
+    assert await search(client, "parka") == ["coat"]
+    assert await search(client, "coat") == []
