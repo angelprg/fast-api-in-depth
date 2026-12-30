@@ -70,13 +70,13 @@ git switch main && git pull
 
 ## Architecture
 
-The project is an installable Python package named `shop`, in `src/shop`. It is a modular monolith: one application, divided into modules that may only use the public parts of each other. It runs as four kinds of processes: the API answers requests, a worker does everything that can wait, a relay carries the news about orders from the database to the queue, and a scheduler puts jobs into the queue when their time has come. Docker Compose starts them together with PostgreSQL, Redis, RustFS, a storage for files, and Mailpit, a mail server for testing.
+The project is an installable Python package named `shop`, in `src/shop`. It is a modular monolith: one application, divided into modules that may only use the public parts of each other. It runs as four kinds of processes: the API answers requests, with several processes at a time if there is much to do, a worker does everything that can wait, a relay carries the news about orders from the database to the queue, and a scheduler puts jobs into the queue when their time has come. Docker Compose starts them together with PostgreSQL, Redis, RustFS, a storage for files, and Mailpit, a mail server for testing.
 
 ```mermaid
 flowchart LR
     client([Client]) -->|HTTP| uvicorn
 
-    subgraph api [API process]
+    subgraph api ["API processes (4 in Docker)"]
         uvicorn[Uvicorn] --> app[FastAPI application]
         app --> orders[orders module]
         orders -->|contents| cart
@@ -132,6 +132,8 @@ flowchart LR
 **Orders.** Placing an order copies the names and prices from the catalog, reserves the pieces and empties the cart, all in one transaction. An event is saved in the same transaction. The relay turns it into a job in a queue in Redis, and a worker process tells the store and the customer by email. Whichever part stops, nothing is lost. An order that the store does not answer within two days expires, and its pieces are free again. If a job fails, it is repeated, each time after a longer wait, and put aside after 10 attempts. A job may therefore run more than once, so a table remembers which emails were already sent. Mailpit catches the emails, and shows them at <http://127.0.0.1:8025>. The staff then confirm the order, which takes the pieces out of the warehouse, or cancel it, which makes them available again. A customer can have at most three orders that the store has not confirmed yet. Locks on the stock rows make sure that no piece is sold twice. The customer can keep a page open and sees the decision at once: the relay also announces each event through Redis, and the API processes pass it on as server-sent events. If the store has a system of its own, a worker also tells it about each event with a signed request, a webhook.
 
 **Monitoring.** All processes can send measurements to a monitoring system, such as the duration of requests and jobs, and how much work is waiting. They also record the way of each request through all processes as a trace. `compose.monitoring.yaml` starts one with a dashboard. It needs about 1 GB of disk space, so it is optional.
+
+**Several processes.** No process keeps anything that others would need: accounts and orders are in PostgreSQL, counters, jobs and product pages are in Redis, and images are in the storage. So it does not matter which process answers a request. Each has its own pool of database connections. `compose.yaml` divides the 100 connections that PostgreSQL allows.
 
 **Users.** People can register with an email address and a password, log in, stay logged in, and log out. Repeated attempts to log in are limited.
 
