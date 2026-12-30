@@ -17,8 +17,11 @@ async def main(variant_id: str, url: str) -> None:
         headers = await log_in(client)
         item = {"variant_id": variant_id}
         await client.post("/cart/items", json=item, headers=headers)
-        # Opens a connection for each device, so that none of them starts late.
-        await asyncio.gather(*(client.get("/health") for _ in range(DEVICES)))
+        # Opens the connections to the API, and those of the API to the database.
+        # Otherwise some requests start late, and there may be no race at all.
+        await asyncio.gather(
+            *(client.get("/orders", headers=headers) for _ in range(DEVICES))
+        )
 
         await asyncio.gather(
             *(client.post("/orders", headers=headers) for _ in range(DEVICES))
