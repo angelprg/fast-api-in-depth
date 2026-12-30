@@ -475,6 +475,7 @@ Then use the "Authorize" button on the same page. The user name is the email add
 |---|---|---|
 | [81: Health checks](https://github.com/angelprg/fast-api-in-depth/pull/81) | `81-health-checks` | Alive or ready: two questions, two reactions, and why the first one must not ask the database |
 | [82: Graceful shutdown](https://github.com/angelprg/fast-api-in-depth/pull/82) | `82-graceful-shutdown` | Signals, time limits that fit together, and streams that know when to end |
+| [83: Migration locks](https://github.com/angelprg/fast-api-in-depth/pull/83) | `83-migration-locks` | **Problem:** a change of less than a millisecond stops the shop for seconds |
 
 ## License
 
