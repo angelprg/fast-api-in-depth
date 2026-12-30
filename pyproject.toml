@@ -93,7 +93,7 @@ include_external_packages = true
 name = "Layers of the application"
 type = "layers"
 layers = [
-    "shop.main | shop.retry_failed_jobs",
+    "shop.main | shop.relay | shop.retry_failed_jobs",
     # Puts jobs into the queue, and does them in the workers.
     "shop.jobs",
     "shop.models",

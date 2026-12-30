@@ -1,6 +1,6 @@
 """Work that is done outside of requests, by worker processes.
 
-Both sides use this module. The API puts jobs into the queue, and the workers, started
+Both sides use this module. The relay puts jobs into the queue, and the workers, started
 with `taskiq worker shop.jobs:create_broker`, take them out and do them.
 """
 
@@ -16,7 +16,6 @@ from taskiq import (
     TaskiqScheduler,
     TaskiqState,
 )
-from taskiq.exceptions import SendTaskError
 from taskiq.serializers import JSONSerializer
 from taskiq_redis import ListRedisScheduleSource, RedisStreamBroker
 
@@ -26,8 +25,6 @@ from shop.notifications.email import EmailMessenger
 from shop.orders.events import Event, OrderPlaced
 from shop.orders.handlers import announce_order
 from shop.retries import Retries
-
-logger = logging.getLogger(__name__)
 
 # After this time, another worker may take over a job that was not finished. It has to
 # be longer than any job takes, or two workers would do the same one.
@@ -52,12 +49,7 @@ class JobQueue:
         self.announce_order = broker.register_task(announce_order_job, "announce_order")
 
     async def publish(self, event: Event) -> None:
-        try:
-            await self.announce_order.kiq(event.order_id)
-        except SendTaskError:
-            # The order is saved, so the customer must not see an error. The store does
-            # not know about it yet. Step 66 closes this gap.
-            logger.exception("Nobody was told about order %s", event.order_id)
+        await self.announce_order.kiq(event.order_id)
 
 
 class RedisSchedules(ListRedisScheduleSource):
@@ -80,7 +72,7 @@ def create_scheduler() -> TaskiqScheduler:
 
 
 def create_broker(settings: Settings | None = None) -> AsyncBroker:
-    """Connect to the queue. The API passes its settings, the workers pass none."""
+    """Connect to the queue. The workers call this without settings."""
     config = settings or Settings()
     broker = RedisStreamBroker(
         str(config.redis_url),
@@ -98,7 +90,7 @@ def create_broker(settings: Settings | None = None) -> AsyncBroker:
     broker.add_middlewares(Retries(schedules, config.job_retry_delay))
     JobQueue(broker)
 
-    # Only workers call these two. The API has its own engine.
+    # Only workers call these two.
     @broker.on_event(TaskiqEvents.WORKER_STARTUP)
     async def start(state: TaskiqState) -> None:
         # Taskiq works in a child process. On Linux, that one has no log until here.
