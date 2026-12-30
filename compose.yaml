@@ -124,6 +124,8 @@ services:
     environment:
       RUSTFS_ACCESS_KEY: shop
       RUSTFS_SECRET_KEY: shop-secret
+      # Websites whose scripts may upload files. The storage has CORS rules of its own.
+      RUSTFS_CORS_ALLOWED_ORIGINS: http://localhost:3000
       # A web interface for administrators, which we do not need.
       RUSTFS_CONSOLE_ENABLE: "false"
     volumes:

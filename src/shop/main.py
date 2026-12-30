@@ -51,9 +51,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # Without a schema, FastAPI also leaves out /docs and /redoc.
         openapi_url="/openapi.json" if config.docs_enabled else None,
         responses=PROBLEM_RESPONSES,
-        # Checked before the body is read, and so before we know who is calling. A
-        # little more than the largest image, because a form adds some lines around it.
-        max_body_size=6 * 1024 * 1024,
+        # Checked before the body is read, and so before we know who is calling. Images
+        # go directly to the storage, so 1 MB is plenty for everything else.
+        max_body_size=1024 * 1024,
         lifespan=lifespan,
     )
 

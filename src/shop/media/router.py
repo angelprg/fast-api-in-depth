@@ -1,25 +1,34 @@
 from uuid import UUID
 
-from fastapi import APIRouter, UploadFile, status
+from fastapi import APIRouter, status
 
 from shop.database import SessionDep
 from shop.media import service
 from shop.media.ports import ImageStorageDep
-from shop.media.schemas import ImageRead
+from shop.media.schemas import ImageRead, UploadCreate, UploadPermission
 from shop.users.dependencies import StaffOnly
 
 router = APIRouter(prefix="/products/{product_id}/images", tags=["images"])
 
 
-# `UploadFile` makes FastAPI expect a form instead of JSON. It keeps small files in
-# memory and writes larger ones to a temporary file.
-@router.post("", status_code=status.HTTP_201_CREATED, dependencies=[StaffOnly])
+@router.post("/uploads", status_code=status.HTTP_201_CREATED, dependencies=[StaffOnly])
+async def permit_upload(
+    product_id: UUID, data: UploadCreate, session: SessionDep, storage: ImageStorageDep
+) -> UploadPermission:
+    """Step 1. The file itself goes to the storage, not to this API."""
+    image_id, form = await service.permit_upload(
+        session, storage, product_id, data.format
+    )
+    return UploadPermission(image_id=image_id, url=form.url, fields=form.fields)
+
+
+# PUT, because the client knows the address and may repeat the request.
+@router.put("/{image_id}", dependencies=[StaffOnly])
 async def add_image(
-    product_id: UUID, file: UploadFile, session: SessionDep, storage: ImageStorageDep
+    product_id: UUID, image_id: UUID, session: SessionDep, storage: ImageStorageDep
 ) -> ImageRead:
-    # One byte more than allowed is enough to know that it is too large.
-    data = await file.read(service.MAX_BYTES + 1)
-    image = await service.add_image(session, storage, product_id, data)
+    """Step 2, after the upload. From now on, everybody can see the image."""
+    image = await service.add_image(session, storage, product_id, image_id)
     return ImageRead(id=image.id, url=storage.url(image.key))
 
 

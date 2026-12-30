@@ -1,33 +1,52 @@
 from collections.abc import Sequence
-from uuid import UUID
+from uuid import UUID, uuid7
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from shop.catalog.public import ensure_product_exists
-from shop.media.errors import ImageNotFoundError, ImageTooLargeError, NotAnImageError
-from shop.media.formats import detect_format
-from shop.media.models import ProductImage
-from shop.media.ports import ImageStorage
+from shop.media.errors import (
+    ImageNotFoundError,
+    NotAnImageError,
+    NothingUploadedError,
+)
+from shop.media.formats import ImageFormat, detect_format
+from shop.media.models import ProductImage, image_key
+from shop.media.ports import ImageStorage, UploadForm
 
-MAX_BYTES = 5 * 1024 * 1024
+
+async def permit_upload(
+    session: AsyncSession,
+    storage: ImageStorage,
+    product_id: UUID,
+    image_format: ImageFormat,
+) -> tuple[UUID, UploadForm]:
+    """Return the id of a future image, and the permission to upload its file."""
+    await ensure_product_exists(session, product_id)
+    image_id = uuid7()
+    key = image_key(product_id, image_id)
+    return image_id, await storage.permit_upload(key, image_format)
 
 
 async def add_image(
-    session: AsyncSession, storage: ImageStorage, product_id: UUID, data: bytes
+    session: AsyncSession, storage: ImageStorage, product_id: UUID, image_id: UUID
 ) -> ProductImage:
-    if len(data) > MAX_BYTES:
-        raise ImageTooLargeError(MAX_BYTES)
-    image_format = detect_format(data)
-    if image_format is None:
-        raise NotAnImageError
+    """Show an uploaded file as an image of the product. Repeating this is harmless."""
+    known = await session.get(ProductImage, image_id)
+    if known is not None and known.product_id == product_id:
+        return known
     await ensure_product_exists(session, product_id)
-    # Returns the connection to the pool, because the upload may take a while.
+    # Returns the connection to the pool while we wait for the storage.
     await session.commit()
-    image = ProductImage(product_id=product_id, format=image_format)
-    # First the file, then the row. If something fails in between, there is a file that
-    # nobody knows about, which is better than an image that cannot be shown.
-    await storage.save(image.key, data, image_format)
+    key = image_key(product_id, image_id)
+    start = await storage.first_bytes(key)
+    if start is None:
+        raise NothingUploadedError
+    image_format = detect_format(start)
+    if image_format is None:
+        await storage.delete(key)
+        raise NotAnImageError
+    image = ProductImage(id=image_id, product_id=product_id, format=image_format)
     session.add(image)
     await session.commit()
     return image

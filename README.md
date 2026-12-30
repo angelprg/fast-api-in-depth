@@ -105,8 +105,8 @@ flowchart LR
     notifications -->|email| mail[Mailpit]
     inventory --> postgres
     media --> postgres
-    media -->|image files| storage[(RustFS)]
-    client -->|loads images| storage
+    media -->|checks new images| storage[(RustFS)]
+    client -->|uploads and loads images| storage
     users --> postgres
     users -->|login attempts| redis[(Redis)]
     relay[Relay process] -->|new jobs| redis
@@ -118,7 +118,7 @@ flowchart LR
 
 **Catalog.** Products belong to a category, and have variants, such as sizes, with a SKU and a price. The product list can be filtered by category and price, sorted, and read page by page. A full-text search finds products by their words. Everybody can look at the catalog, but only accounts with the staff role can change it.
 
-**Images.** The staff upload images of products. The files are in a storage that speaks the S3 protocol, and browsers load them directly from there. The database only remembers which images belong to which product.
+**Images.** The staff upload images of products. The files are in a storage that speaks the S3 protocol. Browsers send and load them directly, and the API only signs the permission to upload. The database remembers which images belong to which product.
 
 **Inventory.** The staff record how many pieces of each variant there are. Everybody can ask how many are available.
 
@@ -424,6 +424,7 @@ Then use the "Authorize" button on the same page. The user name is the email add
 | Pull request | Branch | What it teaches |
 |---|---|---|
 | [68: Image uploads](https://github.com/angelprg/fast-api-in-depth/pull/68) | `68-image-uploads` | `UploadFile`, object storage, and why the body is read before the token is checked |
+| [69: Presigned uploads](https://github.com/angelprg/fast-api-in-depth/pull/69) | `69-presigned-urls` | The API signs a permission, and the browser sends the file to the storage |
 
 ## License
 

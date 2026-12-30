@@ -3,6 +3,7 @@
 import json
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager, contextmanager
+from datetime import timedelta
 from typing import TYPE_CHECKING
 
 from aiobotocore.config import AioConfig
@@ -12,6 +13,10 @@ from botocore.exceptions import BotoCoreError, ClientError
 from shop.config import Settings
 from shop.media.errors import StorageError
 from shop.media.formats import ImageFormat
+from shop.media.ports import UploadForm
+
+MAX_BYTES = 5 * 1024 * 1024
+UPLOAD_TIME = timedelta(minutes=10)
 
 # These types are only installed for development. At runtime, this is False.
 if TYPE_CHECKING:
@@ -32,16 +37,38 @@ class S3ImageStorage:
         self.bucket = settings.storage_bucket
         self.public_url = str(settings.storage_public_url).rstrip("/")
 
-    async def save(self, key: str, data: bytes, image_format: ImageFormat) -> None:
+    async def permit_upload(self, key: str, image_format: ImageFormat) -> UploadForm:
+        fields = {
+            # Even if the file is something else, browsers will treat it as an image.
+            "Content-Type": image_format.value,
+            # A new image gets a new key, so nobody ever has to ask again.
+            "Cache-Control": "public, max-age=31536000, immutable",
+        }
+        # Only calculates a signature. Nothing is sent to the storage.
+        form = await self.client.generate_presigned_post(
+            self.bucket,
+            key,
+            Fields=fields,
+            Conditions=[
+                *({name: value} for name, value in fields.items()),
+                ["content-length-range", 1, MAX_BYTES],
+            ],
+            ExpiresIn=int(UPLOAD_TIME.total_seconds()),
+        )
+        # The form contains the address that we use, but the browser needs the public
+        # one. The signature does not cover it.
+        return UploadForm(f"{self.public_url}/{self.bucket}", form["fields"])
+
+    async def first_bytes(self, key: str) -> bytes | None:
         with storage_errors():
-            await self.client.put_object(
-                Bucket=self.bucket,
-                Key=key,
-                Body=data,
-                ContentType=image_format,
-                # A new image gets a new key, so nobody ever has to ask again.
-                CacheControl="public, max-age=31536000, immutable",
-            )
+            try:
+                file = await self.client.get_object(
+                    Bucket=self.bucket, Key=key, Range="bytes=0-15"
+                )
+            except self.client.exceptions.NoSuchKey:
+                return None
+            async with file["Body"] as body:
+                return await body.read()
 
     async def delete(self, key: str) -> None:
         with storage_errors():
@@ -75,6 +102,8 @@ async def connect_storage(settings: Settings) -> AsyncIterator[S3ImageStorage]:
         config=AioConfig(
             connect_timeout=2,
             read_timeout=10,
+            # For forms, the library still defaults to an old method based on SHA-1.
+            signature_version="s3v4",
             # The bucket becomes part of the path, and not of the host name.
             s3={"addressing_style": "path"},
         ),
