@@ -9,7 +9,7 @@ from contextlib import contextmanager
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, and_, or_, select, tuple_
+from sqlalchemy import ColumnElement, and_, func, select, tuple_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
@@ -169,16 +169,12 @@ async def list_products(
 async def search_products(
     session: AsyncSession, search: SearchQuery
 ) -> Sequence[Product]:
+    # Understands what people know from search engines: "exact words", or, and -without.
+    words = func.websearch_to_tsquery("english", search.q)
     query = (
         select(Product)
-        .where(
-            or_(
-                # `autoescape` keeps `%` and `_` from acting as wildcards.
-                Product.name.icontains(search.q, autoescape=True),
-                Product.description.icontains(search.q, autoescape=True),
-            )
-        )
-        .order_by(Product.id.desc())
+        .where(Product.search_vector.bool_op("@@")(words))
+        .order_by(func.ts_rank(Product.search_vector, words).desc(), Product.id.desc())
         .limit(search.limit)
         .options(*WITH_DETAILS)
     )
