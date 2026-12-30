@@ -10,16 +10,12 @@ from shop.orders.errors import MessengerError
 from shop.orders.ports import OrderMessage
 
 
-def money(minor: int) -> str:
-    return f"{minor // 100}.{minor % 100:02} EUR"
-
-
 def order_text(order: OrderMessage) -> str:
     lines = [
-        f"{line.quantity} x {line.name} ({line.sku}): {money(line.total_minor)}"
+        f"{line.quantity} x {line.name} ({line.sku}): {line.total}"
         for line in order.lines
     ]
-    return "\n".join([*lines, "", f"Total: {money(order.total_minor)}"])
+    return "\n".join([*lines, "", f"Total: {order.total}"])
 
 
 class EmailMessenger:

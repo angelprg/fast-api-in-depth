@@ -11,13 +11,15 @@ from uuid import UUID
 
 from fastapi import Depends, Request
 
+from shop.values import Money, Quantity
+
 
 @dataclass(frozen=True, slots=True)
 class MessageLine:
     sku: str
     name: str
-    quantity: int
-    total_minor: int
+    quantity: Quantity
+    total: Money
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,7 +27,7 @@ class OrderMessage:
     order_id: UUID
     customer_email: str
     lines: Sequence[MessageLine]
-    total_minor: int
+    total: Money
 
 
 # A class fulfils a Protocol by having these methods. It does not have to inherit from

@@ -30,6 +30,7 @@ from shop.orders.ports import MessageLine, OrderMessage
 from shop.users.dependencies import require_staff
 from shop.users.models import User
 from shop.users.tokens import create_access_token
+from shop.values import Money, Quantity
 
 
 def alembic_config(connection: Connection) -> Config:
@@ -158,8 +159,8 @@ def everybody_is_staff(app: FastAPI) -> None:
 ORDER_MESSAGE = OrderMessage(
     order_id=uuid7(),
     customer_email="ana@example.com",
-    lines=[MessageLine("SHIRT-M", "Shirt, Size M", 2, 3998)],
-    total_minor=3998,
+    lines=[MessageLine("SHIRT-M", "Shirt, Size M", Quantity(2), Money(3998))],
+    total=Money(3998),
 )
 
 
