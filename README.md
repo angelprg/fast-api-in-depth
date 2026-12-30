@@ -159,6 +159,7 @@ GitHub Actions runs the same checks and the tests on every pull request, and bui
 |---|---|---|
 | [07: Pydantic schemas](https://github.com/angelprg/fast-api-in-depth/pull/7) | `07-pydantic-schemas` | How Pydantic v2 validates and converts data, `Annotated` and the `type` statement |
 | [08: Routing and parameters](https://github.com/angelprg/fast-api-in-depth/pull/8) | `08-routing-and-parameters` | How FastAPI fills function arguments from the path, the query string and the body |
+| [09: Dependency injection](https://github.com/angelprg/fast-api-in-depth/pull/9) | `09-dependency-injection` | `Depends`, the dependency graph, and replacing dependencies in tests |
 
 ## License
 
