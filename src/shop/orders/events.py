@@ -12,5 +12,16 @@ class OrderPlaced:
     kind: Literal["order_placed"] = "order_placed"
 
 
-# All events that exist. A second one will turn this into `OrderPlaced | ...`.
-type Event = OrderPlaced
+@dataclass(frozen=True, slots=True)
+class OrderConfirmed:
+    order_id: UUID
+    kind: Literal["order_confirmed"] = "order_confirmed"
+
+
+@dataclass(frozen=True, slots=True)
+class OrderCancelled:
+    order_id: UUID
+    kind: Literal["order_cancelled"] = "order_cancelled"
+
+
+type Event = OrderPlaced | OrderConfirmed | OrderCancelled

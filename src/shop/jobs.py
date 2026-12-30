@@ -53,7 +53,7 @@ async def cancel_expired_orders_job(
 
 
 class JobQueue:
-    """Fulfils the port `EventPublisher`: each event becomes a job."""
+    """Fulfils the port `EventPublisher`: an event can become a job."""
 
     def __init__(self, broker: AsyncBroker) -> None:
         # A fixed name, because it is stored in the queue. Jobs that are waiting there
@@ -69,7 +69,9 @@ class JobQueue:
         )
 
     async def publish(self, event: Event) -> None:
-        await self.announce_order.kiq(event.order_id)
+        # The other events need no work, only somebody who shows them.
+        if isinstance(event, OrderPlaced):
+            await self.announce_order.kiq(event.order_id)
 
 
 class RedisSchedules(ListRedisScheduleSource):

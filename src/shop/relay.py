@@ -1,4 +1,4 @@
-"""Carries events from the outbox to the queue, in a process of its own.
+"""Carries events from the outbox to those who are interested, in a process of its own.
 
 Run it with `python -m shop.relay`.
 """
@@ -6,22 +6,41 @@ Run it with `python -m shop.relay`.
 import asyncio
 import logging
 
+from redis.asyncio import Redis
+
 from shop.config import Settings
 from shop.database import create_engine, create_sessions
 from shop.jobs import JobQueue, create_broker
+from shop.orders.events import Event
+from shop.orders.live import LiveUpdates
 from shop.orders.outbox import publish_saved_events
+from shop.orders.ports import EventPublisher
 
 logger = logging.getLogger(__name__)
 
 PAUSE_IN_SECONDS = 0.5
 
 
+class Everybody:
+    """An `EventPublisher` that passes events on to several others."""
+
+    def __init__(self, *publishers: EventPublisher) -> None:
+        self.publishers = publishers
+
+    async def publish(self, event: Event) -> None:
+        for publisher in self.publishers:
+            await publisher.publish(event)
+
+
 async def run(settings: Settings) -> None:
     sessions = create_sessions(create_engine(settings))
-    queue = JobQueue(create_broker(settings))
+    redis = Redis.from_url(
+        str(settings.redis_url), socket_connect_timeout=1, socket_timeout=1
+    )
+    everybody = Everybody(LiveUpdates(redis), JobQueue(create_broker(settings)))
     while True:
         try:
-            count = await publish_saved_events(sessions, queue)
+            count = await publish_saved_events(sessions, everybody)
         # Whatever it is, the events are still in the table. Try again.
         except Exception:
             logger.exception("The events could not be published")

@@ -1,19 +1,23 @@
+from collections.abc import AsyncIterator
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Header, status
+from fastapi import APIRouter, Depends, Header, status
+from fastapi.sse import EventSourceResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from shop.config import SettingsDep
 from shop.database import (
     SerializableSessionsDep,
     SessionDep,
+    SessionsDep,
     run_serializable,
 )
 from shop.orders import service
 from shop.orders.dependencies import UnitOfWorkDep
+from shop.orders.live import LiveUpdatesDep
 from shop.orders.models import Order
-from shop.orders.schemas import OrderRead
+from shop.orders.schemas import OrderRead, OrderStatusRead
 from shop.orders.unit_of_work import UnitOfWork
 from shop.users.dependencies import CurrentUser, StaffOnly
 
@@ -58,6 +62,34 @@ async def read_order(
 ) -> OrderRead:
     order = await service.get_own_order(uow, order_id, user.id)
     return OrderRead.model_validate(order)
+
+
+async def watched_order(order_id: UUID, user: CurrentUser, uow: UnitOfWorkDep) -> UUID:
+    """Must be a dependency. Inside a stream, it is too late to answer with 404."""
+    order = await service.get_own_order(uow, order_id, user.id)
+    return order.id
+
+
+@router.get("/{order_id}/events", response_class=EventSourceResponse)
+async def follow_order(
+    order_id: Annotated[UUID, Depends(watched_order)],
+    sessions: SessionsDep,
+    updates: LiveUpdatesDep,
+) -> AsyncIterator[OrderStatusRead]:
+    """Send the status now, and each time it changes, until it is final."""
+    last = None
+    # Listen first, and look then. The other way round, we would miss a change that
+    # happens in between.
+    with updates.watch(order_id) as until_changed:
+        while last is None or last.can_change:
+            # A session for each look. Between two of them, hours may pass.
+            async with sessions() as session:
+                status = await service.get_status(session, order_id)
+            if status != last:
+                yield OrderStatusRead(status=status)
+            last = status
+            if status.can_change:
+                await until_changed()
 
 
 # The verb is part of the path. `PATCH {"status": "confirmed"}` would look like editing

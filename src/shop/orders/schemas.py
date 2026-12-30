@@ -24,6 +24,10 @@ class OrderLineRead(BaseModel):
     total_minor: Total
 
 
+class OrderStatusRead(BaseModel):
+    status: OrderStatus
+
+
 class OrderRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

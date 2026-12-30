@@ -15,6 +15,7 @@ from shop.errors import PROBLEM_RESPONSES, add_error_handlers
 from shop.inventory.router import router as stock_router
 from shop.media.router import router as image_router
 from shop.media.storage import connect_storage
+from shop.orders.live import LiveUpdates
 from shop.orders.router import router as order_router
 from shop.users.login_limit import LoginLimiter
 from shop.users.router import auth_router
@@ -40,7 +41,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.serializable_sessions = create_sessions(
             engine.execution_options(isolation_level="SERIALIZABLE")
         )
-        async with connect_storage(config) as image_storage:
+        live_updates = LiveUpdates(redis)
+        app.state.live_updates = live_updates
+        async with (
+            connect_storage(config) as image_storage,
+            live_updates.listening(),
+        ):
             app.state.image_storage = image_storage
             yield
         await redis.aclose()
