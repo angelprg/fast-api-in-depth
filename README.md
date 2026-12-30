@@ -52,6 +52,7 @@ The project is an installable Python package named `shop`, in `src/shop`. It run
 | `src/shop/config.py` | Settings, read from environment variables |
 | `src/shop/errors.py` | Turns every error into the same response format |
 | `src/shop/catalog/` | The catalog module: what the store sells |
+| `examples/` | Small scripts that show one idea outside the product |
 | `tests/` | The test suite, run with pytest |
 | `.github/workflows/ci.yml` | The checks GitHub runs on every pull request |
 | `Dockerfile` | Builds the image that runs the API |
