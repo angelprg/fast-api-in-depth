@@ -14,6 +14,7 @@ from shop.orders.errors import (
     OrderNotFoundError,
 )
 from shop.orders.models import Order, OrderLine, OrderStatus
+from shop.orders.ports import MessageLine, OrderMessage
 
 # From each status, the ones that may follow. An empty set is the end of the road.
 TRANSITIONS: dict[OrderStatus, frozenset[OrderStatus]] = {
@@ -83,6 +84,18 @@ async def get_own_order(session: AsyncSession, order_id: UUID, user_id: UUID) ->
     if order.user_id != user_id:
         raise OrderNotFoundError(order_id)
     return order
+
+
+def order_message(order: Order, customer_email: str) -> OrderMessage:
+    return OrderMessage(
+        order_id=order.id,
+        customer_email=customer_email,
+        lines=[
+            MessageLine(line.sku, line.name, line.quantity, line.total_minor)
+            for line in order.lines
+        ],
+        total_minor=order.total_minor,
+    )
 
 
 def change_status(order: Order, wanted: OrderStatus) -> None:
