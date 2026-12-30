@@ -2,7 +2,7 @@
 
 All 85 planned steps of the tutorial, in the order they are merged. One step is one pull request. The [README](README.md#tutorial-index) lists the steps that already have a PR, and the [design document](docs/fastapi-catalog-tutorial-design.md) explains the decisions behind the plan.
 
-**Progress:** steps 01 to 06 are merged, and steps 07 to 15 are open. There are 85 in total.
+**Progress:** steps 01 to 06 are merged, and steps 07 to 16 are open. There are 85 in total.
 
 How to read the tables:
 

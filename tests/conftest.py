@@ -3,15 +3,27 @@
 from collections.abc import AsyncIterator
 
 import pytest
+from alembic import command
+from alembic.config import Config
 from fastapi import FastAPI
 from httpx2 import ASGITransport, AsyncClient
-from sqlalchemy import URL, make_url, text
+from sqlalchemy import URL, Connection, make_url, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 
-from shop.catalog import models as catalog_models  # noqa: F401 - registers tables
 from shop.config import Settings
-from shop.database import Base, get_session
+from shop.database import get_session
 from shop.main import create_app
+
+
+def alembic_config(connection: Connection) -> Config:
+    """Alembic settings that make it work on the given connection."""
+    config = Config(toml_file="pyproject.toml")
+    config.attributes["connection"] = connection
+    return config
+
+
+def upgrade_to_latest(connection: Connection) -> None:
+    command.upgrade(alembic_config(connection), "head")
 
 
 @pytest.fixture(scope="session")
@@ -29,7 +41,7 @@ def test_database_url() -> URL:
 
 @pytest.fixture(scope="session")
 async def engine(test_database_url: URL) -> AsyncIterator[AsyncEngine]:
-    """Create the test database and its tables once per test run."""
+    """Create the test database and run all migrations once per test run."""
     # CREATE DATABASE cannot run inside a transaction, hence AUTOCOMMIT.
     admin = create_async_engine(
         test_database_url.set(database="postgres"), isolation_level="AUTOCOMMIT"
@@ -42,7 +54,7 @@ async def engine(test_database_url: URL) -> AsyncIterator[AsyncEngine]:
 
     engine = create_async_engine(test_database_url)
     async with engine.begin() as connection:
-        await connection.run_sync(Base.metadata.create_all)
+        await connection.run_sync(upgrade_to_latest)
     yield engine
     await engine.dispose()
 

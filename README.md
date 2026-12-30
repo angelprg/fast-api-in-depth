@@ -80,6 +80,8 @@ The project is an installable Python package named `shop`, in `src/shop`. Uvicor
 | `src/shop/database.py` | The base of all models, and a database session per request |
 | `src/shop/errors.py` | Turns every error into the same response format |
 | `src/shop/catalog/` | The catalog module: what the store sells |
+| `src/shop/models.py` | Imports the models of all modules, for the migrations |
+| `migrations/` | One script for each change to the tables |
 | `examples/` | Small scripts that show one idea outside the product |
 | `tests/` | The test suite, run with pytest |
 | `.github/workflows/ci.yml` | The checks GitHub runs on every pull request |
@@ -91,7 +93,7 @@ The project is an installable Python package named `shop`, in `src/shop`. Uvicor
 
 ## Getting started
 
-You need Git and [uv](https://docs.astral.sh/uv/getting-started/installation/). If Python 3.14 is missing, uv downloads it.
+You need Git, [Docker](https://docs.docker.com/get-started/get-docker/) and [uv](https://docs.astral.sh/uv/getting-started/installation/). If Python 3.14 is missing, uv downloads it.
 
 ```bash
 git clone https://github.com/angelprg/fast-api-in-depth.git
@@ -107,6 +109,16 @@ Create the virtual environment and install the project into it:
 uv sync
 ```
 
+Start PostgreSQL, and create the tables:
+
+```bash
+docker compose up --detach --wait db
+```
+
+```bash
+uv run alembic upgrade head
+```
+
 Start the API. `--reload` restarts it whenever a file changes:
 
 ```bash
@@ -119,11 +131,7 @@ Open <http://127.0.0.1:8000/docs> for the interactive documentation, or call the
 curl http://127.0.0.1:8000/health
 ```
 
-Run the tests. They need the database, and use one of their own named `shop_test`:
-
-```bash
-docker compose up --detach --wait db
-```
+Run the tests. They need PostgreSQL to be running, and use a database of their own named `shop_test`:
 
 ```bash
 uv run pytest
@@ -131,7 +139,7 @@ uv run pytest
 
 ### Running in Docker
 
-This needs [Docker](https://docs.docker.com/get-started/get-docker/) instead of uv. Build the image, and start the API and PostgreSQL:
+This needs only Docker, not uv. Build the image, start PostgreSQL, run the migrations and start the API:
 
 ```bash
 docker compose up --build --detach --wait
@@ -201,6 +209,7 @@ GitHub Actions runs the same checks and the tests on every pull request, and sta
 | [13: The database session](https://github.com/angelprg/fast-api-in-depth/pull/13) | `13-database-session` | Engine, connection pool, session and unit of work, and the application lifespan |
 | [14: Testing with a real database](https://github.com/angelprg/fast-api-in-depth/pull/14) | `14-database-tests` | Isolated, fast tests with transactions and savepoints, and async fixtures |
 | [15: The first model](https://github.com/angelprg/fast-api-in-depth/pull/15) | `15-first-model` | SQLAlchemy 2 typed models, flushes, the identity map, and UUIDv7 keys |
+| [16: Migrations with Alembic](https://github.com/angelprg/fast-api-in-depth/pull/16) | `16-alembic-migrations` | Versioned changes to the tables, reviewing generated migrations, and detecting drift |
 
 ## License
 
