@@ -47,6 +47,8 @@ plugins = ["pydantic.mypy"]
 testpaths = ["tests"]
 # Lets the tests import the example scripts, which are not part of the package.
 pythonpath = ["examples"]
+# Runs `async def` tests. The plugin comes with AnyIO, which FastAPI installs.
+anyio_mode = "auto"
 # Turns typos in markers or settings, and `xfail` tests that pass, into errors.
 strict = true
 # A deprecation warning is the first sign that an upgrade will break something.
