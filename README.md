@@ -70,7 +70,7 @@ git switch main && git pull
 
 ## Architecture
 
-The project is an installable Python package named `shop`, in `src/shop`. Uvicorn, a web server, passes each request to a FastAPI application. Docker Compose can start the API together with PostgreSQL. Products can be created, listed, read, changed and deleted, and belong to a category. Each product has variants, such as sizes, with a SKU and a price. The product list can be filtered by category and price, sorted, and read page by page, and searched by text. People can register with an email address and a password, and log in to receive a token.
+The project is an installable Python package named `shop`, in `src/shop`. Uvicorn, a web server, passes each request to a FastAPI application. Docker Compose can start the API together with PostgreSQL. Products can be created, listed, read, changed and deleted, and belong to a category. Each product has variants, such as sizes, with a SKU and a price. The product list can be filtered by category and price, sorted, and read page by page, and searched by text. People can register with an email address and a password, log in, stay logged in, and log out.
 
 | Path | Purpose |
 |---|---|
