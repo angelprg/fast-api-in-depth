@@ -344,6 +344,7 @@ Then use the "Authorize" button on the same page. The user name is the email add
 |---|---|---|
 | [48: Selling the same piece twice](https://github.com/angelprg/fast-api-in-depth/pull/48) | `48-overselling` | **Problem:** a race under `READ COMMITTED`, reproduced reliably |
 | [49: Pessimistic locking](https://github.com/angelprg/fast-api-in-depth/pull/49) | `49-pessimistic-locking` | `SELECT ... FOR UPDATE`, deadlocks, and locking in a fixed order |
+| [50: The lost update](https://github.com/angelprg/fast-api-in-depth/pull/50) | `50-lost-update` | **Problem:** the second save overwrites the first, and no lock can help |
 
 ## License
 
