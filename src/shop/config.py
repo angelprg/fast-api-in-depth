@@ -61,6 +61,11 @@ class Settings(BaseSettings):
     database_pool_timeout: timedelta = timedelta(seconds=5)
     # The number at the end selects one of the separate databases inside Redis.
     redis_url: RedisDsn = RedisDsn("redis://127.0.0.1:6379/0")
+    # Everything in there may be deleted at any time, so it has a database of its own.
+    cache_url: RedisDsn = RedisDsn("redis://127.0.0.1:6379/2")
+    # How long a product page is reused. 0 turns this off.
+    # TODO(step 78): the pages are outdated after a change, so this is not ready yet.
+    product_cache_duration: timedelta = timedelta(0)
     # The storage for images, as we reach it and as browsers do. In Docker, these are
     # different addresses. The defaults match the service in compose.yaml.
     storage_url: HttpUrl = HttpUrl("http://127.0.0.1:9000")
