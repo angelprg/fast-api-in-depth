@@ -1,18 +1,19 @@
-from collections.abc import Iterator
+from datetime import UTC, datetime
 from uuid import uuid7
 
 import pytest
 from fastapi.testclient import TestClient
 
-from shop.catalog.router import products
+from shop.catalog.dependencies import get_product_store
+from shop.catalog.schemas import ProductRead
+from shop.catalog.store import ProductStore
 from shop.config import Settings
 from shop.main import create_app
 
 
 @pytest.fixture
-def client() -> Iterator[TestClient]:
-    yield TestClient(create_app(Settings(_env_file=None)))
-    products.clear()
+def client() -> TestClient:
+    return TestClient(create_app(Settings(_env_file=None)))
 
 
 def test_a_created_product_can_be_read_back(client: TestClient) -> None:
@@ -49,3 +50,22 @@ def test_a_malformed_id_is_rejected_before_the_endpoint_runs(
 
     assert response.status_code == 422
     assert response.json()["detail"][0]["loc"] == ["path", "product_id"]
+
+
+def test_a_dependency_can_be_replaced() -> None:
+    store = ProductStore()
+    store.add(
+        ProductRead(
+            id=uuid7(),
+            name="Prepared",
+            slug="prepared",
+            description="",
+            created_at=datetime.now(UTC),
+        )
+    )
+    app = create_app(Settings(_env_file=None))
+    app.dependency_overrides[get_product_store] = lambda: store
+
+    response = TestClient(app).get("/products")
+
+    assert [p["slug"] for p in response.json()] == ["prepared"]
