@@ -1,12 +1,14 @@
 from uuid import uuid7
 
 import pytest
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from test_order import make_line
 
 from shop.orders.errors import OrderNotFoundError
 from shop.orders.events import OrderPlaced
-from shop.orders.models import Order
+from shop.orders.models import Order, OutboxEntry
+from shop.orders.outbox import EVENTS
 from shop.orders.unit_of_work import UnitOfWork
 from shop.users.models import User
 from shop.values import Money
@@ -58,14 +60,17 @@ async def test_an_unknown_order_is_an_error(session: AsyncSession) -> None:
         await UnitOfWork(session).orders.get(uuid7())
 
 
-async def test_a_commit_returns_each_event_once(
+async def test_a_commit_saves_each_event_once(
     session: AsyncSession, order: Order
 ) -> None:
     uow = UnitOfWork(session)
     await uow.orders.add(order)
 
-    assert await uow.commit() == [OrderPlaced(order.id)]
-    assert await uow.commit() == []
+    await uow.commit()
+    await uow.commit()
+
+    [entry] = await session.scalars(select(OutboxEntry))
+    assert EVENTS.validate_python(entry.event) == OrderPlaced(order.id)
 
 
 async def test_an_order_from_the_database_has_no_old_events(

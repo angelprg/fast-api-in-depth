@@ -26,9 +26,10 @@ from shop.catalog.models import Product, ProductVariant
 from shop.config import Settings
 from shop.database import SessionFactory, get_serializable_sessions, get_sessions
 from shop.inventory.models import StockItem
+from shop.jobs import JobQueue
 from shop.main import create_app
 from shop.notifications.models import SentEmail
-from shop.orders.errors import MessengerError
+from shop.orders.outbox import publish_saved_events
 from shop.orders.ports import MessageLine, OrderMessage
 from shop.users.dependencies import require_staff
 from shop.users.models import User
@@ -143,11 +144,7 @@ async def build_app(
 
     def build() -> FastAPI:
         settings = Settings(_env_file=None, redis_url=RedisDsn(test_redis_url))
-        # Does each job at once, without a queue and without a worker.
-        broker = InMemoryBroker(await_inplace=True)
-        broker.state.sessions = partial(session_on, connection)
-        app = create_app(settings, broker)
-        app.state.broker = broker
+        app = create_app(settings)
         app.dependency_overrides[get_sessions] = sessions_on_connection
         app.dependency_overrides[get_serializable_sessions] = sessions_on_connection
         apps.append(app)
@@ -182,19 +179,26 @@ class FakeMessenger:
 
     def __init__(self) -> None:
         self.messages: list[OrderMessage] = []
-        self.is_broken = False
 
     async def order_placed(self, message: OrderMessage) -> None:
-        if self.is_broken:
-            raise MessengerError
         self.messages.append(message)
 
 
 @pytest.fixture
-def messenger(app: FastAPI) -> FakeMessenger:
-    messenger = FakeMessenger()
-    app.state.broker.state.messenger = messenger
-    return messenger
+def messenger() -> FakeMessenger:
+    return FakeMessenger()
+
+
+@pytest.fixture
+def do_jobs(
+    connection: AsyncConnection, messenger: FakeMessenger
+) -> Callable[[], Awaitable[int]]:
+    """Does what the relay and the worker do in production, but only once, and now."""
+    sessions = partial(session_on, connection)
+    broker = InMemoryBroker(await_inplace=True)
+    broker.state.sessions = sessions
+    broker.state.messenger = messenger
+    return partial(publish_saved_events, sessions, JobQueue(broker))
 
 
 @pytest.fixture
@@ -204,7 +208,7 @@ def mail_server() -> Iterator[MailServer]:
 
 
 @pytest.fixture
-async def client(app: FastAPI, messenger: FakeMessenger) -> AsyncIterator[AsyncClient]:
+async def client(app: FastAPI) -> AsyncIterator[AsyncClient]:
     """Calls the app in the event loop of the test, so both can share a connection."""
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:

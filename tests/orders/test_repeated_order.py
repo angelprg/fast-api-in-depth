@@ -1,6 +1,5 @@
 from collections.abc import Awaitable, Callable
 
-from conftest import FakeMessenger
 from httpx2 import AsyncClient
 
 from shop.catalog.models import ProductVariant
@@ -12,7 +11,7 @@ async def test_a_repeated_request_gets_the_same_answer(
     client: AsyncClient,
     customer: dict[str, str],
     shirt: ProductVariant,
-    messenger: FakeMessenger,
+    do_jobs: Callable[[], Awaitable[int]],
 ) -> None:
     item = {"variant_id": str(shirt.id)}
     await client.post("/cart/items", json=item, headers=customer)
@@ -23,7 +22,8 @@ async def test_a_repeated_request_gets_the_same_answer(
 
     assert second.status_code == 201
     assert second.json() == first.json()
-    assert len(messenger.messages) == 1
+    # Only one event, so the emails are not sent again either.
+    assert await do_jobs() == 1
 
 
 async def test_a_repeated_request_does_not_order_anything_else(

@@ -66,3 +66,9 @@ def running_scheduler(environment: Mapping[str, str]) -> Iterator[None]:
     options = ["scheduler", "shop.jobs:create_scheduler", "--update-interval", "1"]
     with running("taskiq", *options, environment=environment):
         yield
+
+
+@contextmanager
+def running_relay(environment: Mapping[str, str]) -> Iterator[None]:
+    with running("shop.relay", environment=environment):
+        yield

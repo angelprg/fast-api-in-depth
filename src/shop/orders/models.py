@@ -1,9 +1,11 @@
 from collections.abc import Mapping
 from datetime import datetime
 from enum import StrEnum
+from typing import Any
 from uuid import UUID, uuid7
 
 from sqlalchemy import CheckConstraint, Enum, ForeignKey, Index, UniqueConstraint, func
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from shop.database import Base
@@ -109,6 +111,19 @@ class Order(Base):
     @property
     def total(self) -> Money:
         return sum((line.total for line in self.lines), start=Money(0))
+
+
+class OutboxEntry(Base):
+    """An event that has not reached the queue yet."""
+
+    __tablename__ = "outbox"
+
+    # Version 7 of UUIDs sorts by time, and so do the events.
+    id: Mapped[UUID] = mapped_column(
+        primary_key=True, init=False, default_factory=uuid7
+    )
+    event: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(init=False, server_default=func.now())
 
 
 class OrderLine(Base):
