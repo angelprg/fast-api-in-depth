@@ -31,6 +31,8 @@ class Settings(BaseSettings):
     access_token_lifetime: timedelta = timedelta(minutes=15)
     # How long somebody stays logged in at most.
     refresh_token_lifetime: timedelta = timedelta(days=30)
+    # Websites whose scripts may use this API from a browser. None by default.
+    cors_origins: list[str] = []
 
 
 def get_settings(request: Request) -> Settings:

@@ -2,6 +2,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from shop import health
@@ -38,6 +39,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.state.settings = config
 
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=config.cors_origins,
+        allow_methods=["GET", "POST", "PATCH", "DELETE"],
+        allow_headers=["Authorization", "Content-Type"],
+        # Browsers send no cookies along. Our tokens travel in a header instead.
+        allow_credentials=False,
+    )
     add_error_handlers(app)
     app.include_router(health.router)
     app.include_router(category_router)
