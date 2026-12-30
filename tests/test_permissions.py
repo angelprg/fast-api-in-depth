@@ -20,6 +20,7 @@ FOR_EVERY_CUSTOMER = {
     ("POST", "/cart/items"),
     ("PUT", "/cart/items/{variant_id}"),
     ("DELETE", "/cart/items/{variant_id}"),
+    ("POST", "/orders"),
 }
 
 ANA = {"email": "ana@example.com", "password": "correct horse battery"}
