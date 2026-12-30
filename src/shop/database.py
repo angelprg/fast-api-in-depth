@@ -8,7 +8,7 @@ from typing import Annotated, ClassVar
 from fastapi import Depends, Request
 from sqlalchemy import DateTime, Dialect, Integer, MetaData, TypeDecorator
 from sqlalchemy.exc import DBAPIError, IntegrityError
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import DeclarativeBase, MappedAsDataclass
 
 from shop.errors import BusyError, ShopError
@@ -83,13 +83,24 @@ def constraint_errors(errors: dict[str, ShopError]) -> Iterator[None]:
         raise
 
 
-async def get_session(request: Request) -> AsyncIterator[AsyncSession]:
+type SessionFactory = Callable[[], AsyncSession]
+
+
+def get_sessions(request: Request) -> SessionFactory:
+    """For code that needs a session of its own, because it outlives the request."""
+    sessions: SessionFactory = request.app.state.sessions
+    return sessions
+
+
+SessionsDep = Annotated[SessionFactory, Depends(get_sessions)]
+
+
+async def get_session(sessions: SessionsDep) -> AsyncIterator[AsyncSession]:
     """Give each request a session of its own, and close it afterwards.
 
     Closing discards everything that was not committed. Endpoints that change data
     commit explicitly, so that a failed commit can still become an error response.
     """
-    sessions: async_sessionmaker[AsyncSession] = request.app.state.sessions
     async with sessions() as session:
         yield session
 
@@ -97,9 +108,6 @@ async def get_session(request: Request) -> AsyncIterator[AsyncSession]:
 # `scope="function"` closes the session when the endpoint returns. By default that
 # happens after the response is sent, so a slow client would keep a connection busy.
 SessionDep = Annotated[AsyncSession, Depends(get_session, scope="function")]
-
-
-type SessionFactory = Callable[[], AsyncSession]
 
 
 def get_serializable_sessions(request: Request) -> SessionFactory:

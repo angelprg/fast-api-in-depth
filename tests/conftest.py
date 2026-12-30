@@ -22,7 +22,7 @@ from sqlalchemy.ext.asyncio import (
 
 from shop.catalog.models import Product, ProductVariant
 from shop.config import Settings
-from shop.database import get_serializable_sessions, get_session
+from shop.database import SessionFactory, get_serializable_sessions, get_sessions
 from shop.inventory.models import StockItem
 from shop.main import create_app
 from shop.orders.errors import MessengerError
@@ -125,18 +125,15 @@ async def build_app(
     """Builds applications that share a database and Redis, like several processes."""
     apps: list[FastAPI] = []
 
-    async def get_test_session() -> AsyncIterator[AsyncSession]:
-        # As in production, each request gets a session of its own.
-        async with session_on(connection) as session:
-            yield session
+    # Each request gets a session of its own, as in production, but all of them use the
+    # same connection. It has no competitors, so its isolation level is irrelevant.
+    def sessions_on_connection() -> SessionFactory:
+        return partial(session_on, connection)
 
     def build() -> FastAPI:
         app = create_app(Settings(_env_file=None, redis_url=RedisDsn(test_redis_url)))
-        app.dependency_overrides[get_session] = get_test_session
-        # A single connection has no competitors, so its isolation level is irrelevant.
-        app.dependency_overrides[get_serializable_sessions] = lambda: partial(
-            session_on, connection
-        )
+        app.dependency_overrides[get_sessions] = sessions_on_connection
+        app.dependency_overrides[get_serializable_sessions] = sessions_on_connection
         apps.append(app)
         return app
 
