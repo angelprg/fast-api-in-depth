@@ -5,6 +5,7 @@ can never get in each other's way, which is exactly what these tests are about.
 """
 
 from collections.abc import AsyncIterator
+from datetime import timedelta
 
 import pytest
 from fastapi import FastAPI
@@ -27,6 +28,8 @@ async def app(
         _env_file=None,
         database_url=PostgresDsn(test_database_url.render_as_string(False)),
         redis_url=RedisDsn(test_redis_url),
+        # No test should have to wait long for the error.
+        database_pool_timeout=timedelta(seconds=0.5),
     )
     app = create_app(settings)
     # The test client does not start and stop the application, so we do it here.
