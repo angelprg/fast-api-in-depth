@@ -29,10 +29,17 @@ ORDER BY id DESC LIMIT 20;
 EXPLAIN (ANALYZE, BUFFERS OFF)
 SELECT * FROM products ORDER BY name, id LIMIT 20;
 
-\echo '6. A page near the end'
+\echo '6. A page near the end, found by its position'
+SELECT id AS last_id FROM products ORDER BY id LIMIT 1 OFFSET 1000 \gset
+EXPLAIN (ANALYZE, BUFFERS OFF)
+SELECT * FROM products WHERE id < :'last_id' ORDER BY id DESC LIMIT 20;
+
+\echo '7. The same position, with an offset'
 EXPLAIN (ANALYZE, BUFFERS OFF)
 SELECT * FROM products ORDER BY id DESC LIMIT 20 OFFSET 199000;
 
-\echo '7. The total'
+\echo '8. A position in the middle, sorted by name'
 EXPLAIN (ANALYZE, BUFFERS OFF)
-SELECT count(id) FROM products;
+SELECT * FROM products
+WHERE (name, id) > ('Green', '00000000-0000-0000-0000-000000000000')
+ORDER BY name, id LIMIT 20;
