@@ -6,7 +6,7 @@ from uuid import uuid7
 import pytest
 
 from shop.orders.errors import EmptyCartError, InvalidTransitionError
-from shop.orders.events import OrderPlaced
+from shop.orders.events import OrderCancelled, OrderConfirmed, OrderPlaced
 from shop.orders.models import Order, OrderLine, OrderStatus
 from shop.values import Money, Quantity
 
@@ -32,6 +32,20 @@ def test_an_order_records_that_it_was_placed() -> None:
     order = Order.place(uuid7(), [make_line()])
 
     assert order.events == [OrderPlaced(order.id)]
+
+
+@pytest.mark.parametrize(
+    ("decide", "event"),
+    [(Order.confirm, OrderConfirmed), (Order.cancel, OrderCancelled)],
+)
+def test_an_order_records_the_decision(
+    decide: Callable[[Order], None], event: type[OrderConfirmed | OrderCancelled]
+) -> None:
+    order = Order.place(uuid7(), [make_line()])
+
+    decide(order)
+
+    assert order.events[-1] == event(order.id)
 
 
 def test_an_order_needs_a_line() -> None:

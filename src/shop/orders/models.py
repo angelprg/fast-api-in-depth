@@ -18,7 +18,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from shop.database import Base
 from shop.orders.errors import EmptyCartError, InvalidTransitionError
-from shop.orders.events import Event, OrderPlaced
+from shop.orders.events import Event, OrderCancelled, OrderConfirmed, OrderPlaced
 from shop.values import Money, Quantity
 
 
@@ -26,6 +26,10 @@ class OrderStatus(StrEnum):
     PENDING = "pending"
     CONFIRMED = "confirmed"
     CANCELLED = "cancelled"
+
+    @property
+    def can_change(self) -> bool:
+        return bool(TRANSITIONS[self])
 
 
 # From each status, the ones that may follow. An empty set is the end of the road.
@@ -109,10 +113,12 @@ class Order(Base):
     def confirm(self) -> None:
         """The store accepts the order."""
         self._become(OrderStatus.CONFIRMED)
+        self.events.append(OrderConfirmed(self.id))
 
     def cancel(self) -> None:
         """The store rejects the order."""
         self._become(OrderStatus.CANCELLED)
+        self.events.append(OrderCancelled(self.id))
 
     def _become(self, wanted: OrderStatus) -> None:
         if wanted not in TRANSITIONS[self.status]:
