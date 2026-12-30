@@ -69,6 +69,29 @@ services:
         - action: rebuild
           path: uv.lock
 
+  # Carries events from the database to the queue.
+  relay:
+    image: shop
+    build: .
+    command: ["python", "-m", "shop.relay"]
+    # The first process of a container ignores a request to stop, unless it handles it.
+    # This puts a tiny program in front that passes the request on.
+    init: true
+    environment:
+      <<: *addresses
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./src
+          target: /app/src
+        - action: rebuild
+          path: uv.lock
+
   # Puts jobs into the queue when their time has come. There must be only one, or each of
   # these jobs would be done several times.
   scheduler:
@@ -102,10 +125,11 @@ services:
       retries: 15
 
   # Holds the counters for logins, and the queue. Jobs must survive a restart, so Redis
-  # writes every change to a file, about once per second.
+  # writes every change to a file before it answers. Only the relay waits for that, and
+  # no customer.
   redis:
     image: redis:8.12.2
-    command: ["redis-server", "--appendonly", "yes"]
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "always"]
     volumes:
       - redis-data:/data
     ports:
