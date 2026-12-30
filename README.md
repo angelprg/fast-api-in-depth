@@ -78,6 +78,9 @@ flowchart LR
 
     subgraph api [API process]
         uvicorn[Uvicorn] --> app[FastAPI application]
+        app --> cart[cart module]
+        cart -->|names and prices| catalog
+        cart -->|what is available?| inventory
         app --> catalog[catalog module]
         app --> inventory[inventory module]
         app --> users[users module]
@@ -87,6 +90,7 @@ flowchart LR
 
     migrate[Migrations, run once at the start] --> postgres
     catalog --> postgres[(PostgreSQL)]
+    cart --> postgres
     inventory --> postgres
     users --> postgres
     users -->|login attempts| redis[(Redis)]
@@ -95,6 +99,8 @@ flowchart LR
 **Catalog.** Products belong to a category, and have variants, such as sizes, with a SKU and a price. The product list can be filtered by category and price, sorted, and read page by page. A full-text search finds products by their words. Everybody can look at the catalog, but only accounts with the staff role can change it.
 
 **Inventory.** The staff record how many pieces of each variant there are. Everybody can ask how many are available.
+
+**Cart.** Each customer has one cart. It shows current prices and warns when there are not enough pieces, but it does not reserve anything.
 
 **Users.** People can register with an email address and a password, log in, stay logged in, and log out. Repeated attempts to log in are limited.
 
@@ -108,6 +114,7 @@ flowchart LR
 | `src/shop/pagination.py` | The format of a page of results |
 | `src/shop/catalog/` | The catalog module: what the store sells |
 | `src/shop/inventory/` | The inventory module: how many pieces there are |
+| `src/shop/cart/` | The cart module: what a customer wants to buy |
 | `src/shop/seed.py` | Fills the database with made-up products, for measurements |
 | `src/shop/users/` | The users module: accounts and passwords |
 | `src/shop/make_staff.py` | Gives an account the staff role |
@@ -293,6 +300,7 @@ Then use the "Authorize" button on the same page. The user name is the email add
 | Pull request | Branch | What it teaches |
 |---|---|---|
 | [37: The inventory module](https://github.com/angelprg/fast-api-in-depth/pull/37) | `37-inventory-stock` | A second business module, its public interface, and why stock is not a column of the catalog |
+| [38: The cart](https://github.com/angelprg/fast-api-in-depth/pull/38) | `38-cart` | Upserts with `ON CONFLICT`, composite keys, and combining modules without extra queries |
 
 ## License
 

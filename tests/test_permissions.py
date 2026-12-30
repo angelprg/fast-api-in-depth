@@ -1,6 +1,5 @@
 from uuid import uuid7
 
-import pytest
 from fastapi import FastAPI
 from httpx2 import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,6 +15,13 @@ OPEN_TO_EVERYBODY = {
     ("POST", "/auth/logout"),
 }
 
+# A login is enough here, because the token decides whose data is used.
+FOR_EVERY_CUSTOMER = {
+    ("POST", "/cart/items"),
+    ("PUT", "/cart/items/{variant_id}"),
+    ("DELETE", "/cart/items/{variant_id}"),
+}
+
 ANA = {"email": "ana@example.com", "password": "correct horse battery"}
 
 
@@ -29,15 +35,6 @@ def protected_endpoints(app: FastAPI) -> set[tuple[str, str]]:
     } - OPEN_TO_EVERYBODY
 
 
-@pytest.fixture
-async def customer(client: AsyncClient) -> dict[str, str]:
-    """Request headers of a logged-in customer."""
-    await client.post("/users", json=ANA)
-    form = {"username": ANA["email"], "password": ANA["password"]}
-    token = (await client.post("/auth/token", data=form)).json()["access_token"]
-    return {"Authorization": f"Bearer {token}"}
-
-
 async def test_only_staff_can_change_the_shop(
     app: FastAPI, client: AsyncClient, customer: dict[str, str]
 ) -> None:
@@ -49,7 +46,9 @@ async def test_only_staff_can_change_the_shop(
         anonymous = await client.request(method, url, json={})
         as_customer = await client.request(method, url, json={}, headers=customer)
 
-        assert (anonymous.status_code, as_customer.status_code) == (401, 403), url
+        assert anonymous.status_code == 401, url
+        refused = as_customer.status_code == 403
+        assert refused == ((method, path) not in FOR_EVERY_CUSTOMER), url
 
 
 async def test_a_new_role_counts_immediately(

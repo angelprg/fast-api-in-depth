@@ -1,6 +1,6 @@
 """Fixtures for tests that use PostgreSQL. pytest makes them available to every test."""
 
-from collections.abc import AsyncIterator, Callable, Iterator
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 
 import pytest
 from alembic import command
@@ -21,6 +21,8 @@ from shop.config import Settings
 from shop.database import get_session
 from shop.main import create_app
 from shop.users.dependencies import require_staff
+from shop.users.models import User
+from shop.users.tokens import create_access_token
 
 
 def alembic_config(connection: Connection) -> Config:
@@ -148,6 +150,35 @@ async def client(app: FastAPI) -> AsyncIterator[AsyncClient]:
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
         yield client
+
+
+@pytest.fixture
+def log_in_as(
+    app: FastAPI, session: AsyncSession
+) -> Callable[[str], Awaitable[dict[str, str]]]:
+    """Creates a customer, and returns the headers of a request with their token.
+
+    Skips the real login, because hashing a password is slow on purpose.
+    """
+
+    async def log_in(email: str) -> dict[str, str]:
+        user = User(email=email, password_hash="not a hash")
+        session.add(user)
+        await session.commit()
+        settings: Settings = app.state.settings
+        token = create_access_token(
+            user.id, settings.jwt_secret, settings.access_token_lifetime
+        )
+        return {"Authorization": f"Bearer {token}"}
+
+    return log_in
+
+
+@pytest.fixture
+async def customer(
+    log_in_as: Callable[[str], Awaitable[dict[str, str]]],
+) -> dict[str, str]:
+    return await log_in_as("ana@example.com")
 
 
 @pytest.fixture
