@@ -4,6 +4,7 @@ Run it with `python -m shop.relay`.
 """
 
 import asyncio
+import contextlib
 import logging
 
 from redis.asyncio import Redis
@@ -17,6 +18,7 @@ from shop.orders.events import Event
 from shop.orders.live import LiveUpdates
 from shop.orders.outbox import publish_saved_events
 from shop.orders.ports import EventPublisher
+from shop.shutdown import STOP_SIGNALS
 from shop.telemetry import start_telemetry
 
 logger = logging.getLogger(__name__)
@@ -43,21 +45,32 @@ async def run(settings: Settings) -> None:
     everybody = Everybody(
         LiveUpdates(redis), JobQueue(create_broker(settings)), EventCounter()
     )
+    # Without this, both signals would end the process at once, wherever it is.
+    stop = asyncio.Event()
+    for number in STOP_SIGNALS:
+        asyncio.get_running_loop().add_signal_handler(number, stop.set)
+
     async with asyncio.TaskGroup() as tasks:
-        tasks.create_task(Backlog(sessions, redis).keep_measuring())
-        tasks.create_task(keep_publishing(sessions, everybody))
+        measuring = tasks.create_task(Backlog(sessions, redis).keep_measuring())
+        await keep_publishing(sessions, everybody, stop)
+        measuring.cancel()
+    logger.info("Stopped")
 
 
-async def keep_publishing(sessions: SessionFactory, everybody: Everybody) -> None:
-    while True:
+async def keep_publishing(
+    sessions: SessionFactory, publisher: EventPublisher, stop: asyncio.Event
+) -> None:
+    """Runs until somebody sets `stop`, but always finishes what it has started."""
+    while not stop.is_set():
         try:
-            count = await publish_saved_events(sessions, everybody)
+            count = await publish_saved_events(sessions, publisher)
         # Whatever it is, the events are still in the table. Try again.
         except Exception:
             logger.exception("The events could not be published")
             count = 0
         if count == 0:
-            await asyncio.sleep(PAUSE_IN_SECONDS)
+            with contextlib.suppress(TimeoutError):
+                await asyncio.wait_for(stop.wait(), PAUSE_IN_SECONDS)
 
 
 if __name__ == "__main__":
