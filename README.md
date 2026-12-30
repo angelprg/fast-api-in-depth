@@ -43,11 +43,12 @@ The pull requests of a topic are stacked: each one starts from the branch before
 
 ## Architecture
 
-The project is an installable Python package named `shop`, in `src/shop`. It has no features yet.
+The project is an installable Python package named `shop`, in `src/shop`. It runs as one process: Uvicorn, a web server, which passes each request to a FastAPI application. The only endpoint is `GET /health`.
 
 | Path | Purpose |
 |---|---|
-| `src/shop/` | The application package |
+| `src/shop/main.py` | The FastAPI application |
+| `tests/` | The test suite, run with pytest |
 | `pyproject.toml` | Project metadata, dependencies, and build and tool settings |
 | `uv.lock` | The exact version of every dependency |
 | `.python-version` | The Python version uv uses for this project |
@@ -70,10 +71,22 @@ Create the virtual environment and install the project into it:
 uv sync
 ```
 
-Check that the package can be imported:
+Start the API. `--reload` restarts it whenever a file changes:
 
 ```bash
-uv run python -c "import shop; print(shop.__doc__)"
+uv run uvicorn shop.main:app --reload
+```
+
+Open <http://127.0.0.1:8000/docs> for the interactive documentation, or call the API from another terminal:
+
+```bash
+curl http://127.0.0.1:8000/health
+```
+
+Run the tests:
+
+```bash
+uv run pytest
 ```
 
 ### Checking the code
