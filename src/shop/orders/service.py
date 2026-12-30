@@ -10,21 +10,12 @@ from shop.cart.public import cart_contents, empty_cart
 from shop.catalog.public import find_variants
 from shop.inventory.public import release_stock, reserve_stock, take_stock
 from shop.orders.errors import (
-    EmptyCartError,
-    InvalidTransitionError,
     OrderNotFoundError,
     TooManyOpenOrdersError,
 )
 from shop.orders.models import Order, OrderLine, OrderStatus
 from shop.orders.ports import MessageLine, OrderMessage
 from shop.values import Money, Quantity
-
-# From each status, the ones that may follow. An empty set is the end of the road.
-TRANSITIONS: dict[OrderStatus, frozenset[OrderStatus]] = {
-    OrderStatus.PENDING: frozenset({OrderStatus.CONFIRMED, OrderStatus.CANCELLED}),
-    OrderStatus.CONFIRMED: frozenset(),
-    OrderStatus.CANCELLED: frozenset(),
-}
 
 
 async def check_open_orders(session: AsyncSession, user_id: UUID, limit: int) -> None:
@@ -61,13 +52,11 @@ async def place_order(
             return PlacedOrder(earlier, is_new=False)
     await check_open_orders(session, user_id, max_open_orders)
     quantities = await cart_contents(session, user_id)
-    if not quantities:
-        raise EmptyCartError
     # First, because from here on nobody can delete the variants: the changed stock
     # rows are locked until the commit.
     await reserve_stock(session, quantities)
     variants = await find_variants(session, quantities)
-    order = Order(
+    order = Order.place(
         user_id=user_id,
         idempotency_key=idempotency_key,
         lines=[
@@ -143,27 +132,17 @@ def order_message(order: Order, customer_email: str) -> OrderMessage:
     )
 
 
-def change_status(order: Order, wanted: OrderStatus) -> None:
-    if wanted not in TRANSITIONS[order.status]:
-        raise InvalidTransitionError(order.status, wanted)
-    order.status = wanted
-
-
-def ordered_quantities(order: Order) -> dict[UUID, int]:
-    return {line.variant_id: line.quantity.pieces for line in order.lines}
-
-
 async def confirm_order(session: AsyncSession, order_id: UUID) -> Order:
     """The store accepts the order, and its pieces leave the warehouse."""
     order = await get_order(session, order_id, lock=True)
-    change_status(order, OrderStatus.CONFIRMED)
-    await take_stock(session, ordered_quantities(order))
+    order.confirm()
+    await take_stock(session, order.quantities)
     return order
 
 
 async def cancel_order(session: AsyncSession, order_id: UUID) -> Order:
     """The store rejects the order, and others can buy its pieces."""
     order = await get_order(session, order_id, lock=True)
-    change_status(order, OrderStatus.CANCELLED)
-    await release_stock(session, ordered_quantities(order))
+    order.cancel()
+    await release_stock(session, order.quantities)
     return order
