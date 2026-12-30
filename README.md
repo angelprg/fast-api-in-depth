@@ -121,7 +121,7 @@ flowchart LR
 
 **Catalog.** Products belong to a category, and have variants, such as sizes, with a SKU and a price. The product list can be filtered by category and price, sorted, and read page by page. A full-text search finds products by their words. Everybody can look at the catalog, but only accounts with the staff role can change it.
 
-**Product pages in a cache.** The API can keep finished product pages in Redis and reuse them. This is still turned off, because it does not notice changes yet.
+**Product pages in a cache.** The API keeps finished product pages in Redis and reuses them for up to a minute. A change replaces the page at once. If Redis is down, all pages come from the database.
 
 **Images.** The staff upload images of products. The files are in a storage that speaks the S3 protocol. Browsers send and load them directly, and the API only signs the permission to upload. The database remembers which images belong to which product.
 
@@ -459,6 +459,7 @@ Then use the "Authorize" button on the same page. The user name is the email add
 |---|---|---|
 | [76: Load test and profile](https://github.com/angelprg/fast-api-in-depth/pull/76) | `76-load-test-and-profile` | Throughput, percentiles and flame graphs, and a connection pool that was not one |
 | [77: Caching](https://github.com/angelprg/fast-api-in-depth/pull/77) | `77-caching` | **Problem:** cached product pages are fast, but do not notice changes |
+| [78: Cache invalidation](https://github.com/angelprg/fast-api-in-depth/pull/78) | `78-cache-invalidation` | Notes after the commit, versions against slow readers, and one load for a whole crowd |
 
 ## License
 
