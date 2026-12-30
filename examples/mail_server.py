@@ -3,6 +3,7 @@
 It runs in threads, so it answers even while the event loop of a test is busy.
 """
 
+import argparse
 import threading
 import time
 from email import message_from_bytes
@@ -38,9 +39,9 @@ class Conversation(StreamRequestHandler):
 class MailServer(ThreadingTCPServer):
     daemon_threads = True
 
-    def __init__(self, delay: float = 0) -> None:
+    def __init__(self, delay: float = 0, port: int = 0) -> None:
         # Port 0 lets the operating system pick a free one.
-        super().__init__(("127.0.0.1", 0), Conversation)
+        super().__init__(("127.0.0.1", port), Conversation)
         self.messages: list[Message] = []
         self.delay = delay
 
@@ -55,3 +56,13 @@ class MailServer(ThreadingTCPServer):
     def __exit__(self, *error: object) -> None:
         self.shutdown()
         self.server_close()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="A mail server that can be slow.")
+    parser.add_argument("--port", type=int, default=2525)
+    parser.add_argument("--delay", type=float, default=0.5, help="seconds per email")
+    options = parser.parse_args()
+    with MailServer(options.delay, options.port) as server:
+        print(f"Port {server.port}, {server.delay} s per email. Stop with Ctrl+C.")
+        threading.Event().wait()
