@@ -1,7 +1,7 @@
 from collections.abc import Mapping
 from http import HTTPStatus
 
-from shop.errors import ConflictError, ShopError
+from shop.errors import ConflictError, ForbiddenError, ShopError
 
 
 class EmailTakenError(ConflictError):
@@ -13,6 +13,11 @@ class UnauthorizedError(ShopError):
     status = HTTPStatus.UNAUTHORIZED
     # HTTP requires every 401 to say how to log in.
     headers: Mapping[str, str] = {"WWW-Authenticate": "Bearer"}
+
+
+class StaffOnlyError(ForbiddenError):
+    def __init__(self) -> None:
+        super().__init__("Only the staff of the shop may do this.")
 
 
 class WrongCredentialsError(UnauthorizedError):

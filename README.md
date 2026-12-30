@@ -70,7 +70,7 @@ git switch main && git pull
 
 ## Architecture
 
-The project is an installable Python package named `shop`, in `src/shop`. Uvicorn, a web server, passes each request to a FastAPI application. Docker Compose can start the API together with PostgreSQL. Products can be created, listed, read, changed and deleted, and belong to a category. Each product has variants, such as sizes, with a SKU and a price. The product list can be filtered by category and price, sorted, and read page by page, and searched by text. People can register with an email address and a password, log in, stay logged in, and log out.
+The project is an installable Python package named `shop`, in `src/shop`. Uvicorn, a web server, passes each request to a FastAPI application. Docker Compose can start the API together with PostgreSQL. Products can be created, listed, read, changed and deleted, and belong to a category. Each product has variants, such as sizes, with a SKU and a price. The product list can be filtered by category and price, sorted, and read page by page, and searched by text. People can register with an email address and a password, log in, stay logged in, and log out. Everybody can look at the catalog, but only accounts with the staff role can change it.
 
 | Path | Purpose |
 |---|---|
@@ -83,6 +83,7 @@ The project is an installable Python package named `shop`, in `src/shop`. Uvicor
 | `src/shop/catalog/` | The catalog module: what the store sells |
 | `src/shop/seed.py` | Fills the database with made-up products, for measurements |
 | `src/shop/users/` | The users module: accounts and passwords |
+| `src/shop/make_staff.py` | Gives an account the staff role |
 | `src/shop/models.py` | Imports the models of all modules, for the migrations |
 | `migrations/` | One script for each change to the tables |
 | `examples/` | Small scripts that show one idea outside the product |
@@ -192,6 +193,16 @@ uv run lint-imports
 
 GitHub Actions runs the same checks and the tests on every pull request, and starts the Compose services. The steps are in [`ci.yml`](.github/workflows/ci.yml).
 
+### Change the catalog
+
+Only the staff may add products. Register an account at http://127.0.0.1:8000/docs, and give it the staff role:
+
+```bash
+uv run python -m shop.make_staff ana@example.com
+```
+
+Then use the "Authorize" button on the same page. The user name is the email address.
+
 ## Tutorial index
 
 ### 1. Foundations
@@ -245,6 +256,7 @@ GitHub Actions runs the same checks and the tests on every pull request, and sta
 | [30: Module boundaries](https://github.com/angelprg/fast-api-in-depth/pull/30) | `30-module-boundaries` | A modular monolith, public interfaces, and import rules checked in CI |
 | [31: JWT authentication](https://github.com/angelprg/fast-api-in-depth/pull/31) | `31-jwt-authentication` | Signed tokens, the OAuth2 password flow, and a current-user dependency |
 | [32: Refresh token rotation](https://github.com/angelprg/fast-api-in-depth/pull/32) | `32-refresh-token-rotation` | Long sessions that can be revoked, detecting stolen tokens, and a first row lock |
+| [33: Roles and permissions](https://github.com/angelprg/fast-api-in-depth/pull/33) | `33-roles-and-permissions` | Authorization as a dependency, 401 against 403, and a test that finds unprotected endpoints |
 
 ## License
 

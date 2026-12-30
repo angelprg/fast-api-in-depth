@@ -18,6 +18,7 @@ async def test_a_broken_rule_becomes_a_problem_response(client: AsyncClient) -> 
     }
 
 
+@pytest.mark.usefixtures("everybody_is_staff")
 async def test_invalid_input_is_located_but_not_repeated(client: AsyncClient) -> None:
     response = await client.post("/products", json={"name": "Red", "slug": "My Secret"})
 

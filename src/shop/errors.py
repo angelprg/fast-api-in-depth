@@ -18,6 +18,10 @@ class ShopError(Exception):
     headers: Mapping[str, str] = {}
 
 
+class ForbiddenError(ShopError):
+    status = HTTPStatus.FORBIDDEN
+
+
 class NotFoundError(ShopError):
     status = HTTPStatus.NOT_FOUND
 

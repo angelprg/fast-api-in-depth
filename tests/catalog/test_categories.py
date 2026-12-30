@@ -8,6 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from shop.catalog.models import Category, Product
 
+pytestmark = pytest.mark.usefixtures("everybody_is_staff")
+
 
 async def create_category(client: AsyncClient, slug: str) -> str:
     data = {"name": slug.title(), "slug": slug}

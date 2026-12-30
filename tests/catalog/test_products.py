@@ -3,6 +3,8 @@ from uuid import uuid7
 import pytest
 from httpx2 import AsyncClient
 
+pytestmark = pytest.mark.usefixtures("everybody_is_staff")
+
 RED_SHIRT = {"name": "Red shirt", "slug": "red-shirt", "description": "Cotton"}
 
 
