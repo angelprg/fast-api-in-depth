@@ -1,16 +1,27 @@
 services:
-  api:
+  # Brings the database up to date and exits. The API starts only if it succeeds.
+  migrate:
     build: .
-    ports:
-      # Only this machine can connect. Without 127.0.0.1, Docker opens the port to the
-      # whole network.
-      - "127.0.0.1:8000:8000"
-    environment:
+    image: shop
+    command: ["alembic", "upgrade", "head"]
+    environment: &database
       # Inside the Compose network, the database is reachable by its service name.
       SHOP_DATABASE_URL: postgresql+asyncpg://shop:shop@db:5432/shop
     depends_on:
       db:
         condition: service_healthy
+
+  api:
+    image: shop
+    build: .
+    ports:
+      # Only this machine can connect. Without 127.0.0.1, Docker opens the port to the
+      # whole network.
+      - "127.0.0.1:8000:8000"
+    environment: *database
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
     develop:
       watch:
         - action: sync+restart
