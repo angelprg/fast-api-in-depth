@@ -184,6 +184,12 @@ Check the types:
 uv run mypy
 ```
 
+Check which module imports which, against the rules in `pyproject.toml`:
+
+```bash
+uv run lint-imports
+```
+
 GitHub Actions runs the same checks and the tests on every pull request, and starts the Compose services. The steps are in [`ci.yml`](.github/workflows/ci.yml).
 
 ## Tutorial index
