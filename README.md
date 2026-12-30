@@ -109,7 +109,7 @@ flowchart LR
 
 **Cart.** Each customer has one cart. It shows current prices and warns when there are not enough pieces, but it does not reserve anything.
 
-**Orders.** Placing an order copies the names and prices from the catalog, reserves the pieces and empties the cart, all in one transaction. Then the store and the customer receive an email. If that fails, the order is valid all the same, but the store only finds out from the log. Topic 9 of the tutorial changes that. Mailpit catches it, and shows it at <http://127.0.0.1:8025>. The staff then confirm the order, which takes the pieces out of the warehouse, or cancel it, which makes them available again. Locks on the stock rows make sure that no piece is sold twice.
+**Orders.** Placing an order copies the names and prices from the catalog, reserves the pieces and empties the cart, all in one transaction. Then the store and the customer receive an email. If that fails, the order is valid all the same, but the store only finds out from the log. Topic 9 of the tutorial changes that. Mailpit catches it, and shows it at <http://127.0.0.1:8025>. The staff then confirm the order, which takes the pieces out of the warehouse, or cancel it, which makes them available again. A customer can have at most three orders that the store has not confirmed yet. Locks on the stock rows make sure that no piece is sold twice.
 
 **Users.** People can register with an email address and a password, log in, stay logged in, and log out. Repeated attempts to log in are limited.
 
@@ -241,7 +241,7 @@ GitHub Actions runs the same checks and the tests on every pull request, and sta
 
 ### Measuring under load
 
-[Locust](https://locust.io) simulates many customers at the same time. `load_tests/customers.py` defines two kinds: a `Visitor` looks at products, and a `Buyer` places orders. Buyers need a variant with plenty of stock, whose id is in the variable `VARIANT`. This simulates 20 visitors for 15 seconds:
+[Locust](https://locust.io) simulates many customers at the same time. `load_tests/customers.py` defines two kinds: a `Visitor` looks at products, and a `Buyer` places orders. Buyers need a variant with plenty of stock, whose id is in the variable `VARIANT`, and an API that was started with `SHOP_MAX_OPEN_ORDERS=1000000`. This simulates 20 visitors for 15 seconds:
 
 ```bash
 uv run locust --locustfile load_tests/customers.py --headless --users 20 --spawn-rate 50 --run-time 15s --host http://127.0.0.1:8000 --only-summary Visitor
@@ -346,6 +346,7 @@ Then use the "Authorize" button on the same page. The user name is the email add
 | [49: Pessimistic locking](https://github.com/angelprg/fast-api-in-depth/pull/49) | `49-pessimistic-locking` | `SELECT ... FOR UPDATE`, deadlocks, and locking in a fixed order |
 | [50: The lost update](https://github.com/angelprg/fast-api-in-depth/pull/50) | `50-lost-update` | **Problem:** the second save overwrites the first, and no lock can help |
 | [51: Optimistic locking](https://github.com/angelprg/fast-api-in-depth/pull/51) | `51-optimistic-locking` | Version numbers, `ETag` and `If-Match`, and how SQLAlchemy checks them |
+| [52: Write skew](https://github.com/angelprg/fast-api-in-depth/pull/52) | `52-write-skew` | **Problem:** two correct transactions that break a rule together |
 
 ## License
 
