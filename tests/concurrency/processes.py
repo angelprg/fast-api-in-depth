@@ -14,7 +14,8 @@ def wait_for_port(port: int) -> None:
     while time.monotonic() < deadline:
         try:
             socket.create_connection(("127.0.0.1", port), timeout=1).close()
-        except ConnectionRefusedError:
+        # With several processes, the port is reserved before anybody answers.
+        except ConnectionRefusedError, TimeoutError:
             time.sleep(0.05)
         else:
             return
