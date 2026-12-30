@@ -1,15 +1,17 @@
-from collections.abc import AsyncIterator, Iterator
+import asyncio
+import random
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from contextlib import contextmanager
 from datetime import datetime
 from typing import Annotated, ClassVar
 
 from fastapi import Depends, Request
 from sqlalchemy import DateTime, MetaData
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import DeclarativeBase, MappedAsDataclass
 
-from shop.errors import ShopError
+from shop.errors import BusyError, ShopError
 
 
 class Base(MappedAsDataclass, DeclarativeBase, kw_only=True, eq=False):
@@ -59,3 +61,43 @@ async def get_session(request: Request) -> AsyncIterator[AsyncSession]:
 # `scope="function"` closes the session when the endpoint returns. By default that
 # happens after the response is sent, so a slow client would keep a connection busy.
 SessionDep = Annotated[AsyncSession, Depends(get_session, scope="function")]
+
+
+type SessionFactory = Callable[[], AsyncSession]
+
+
+def get_serializable_sessions(request: Request) -> SessionFactory:
+    sessions: SessionFactory = request.app.state.serializable_sessions
+    return sessions
+
+
+SerializableSessionsDep = Annotated[SessionFactory, Depends(get_serializable_sessions)]
+
+# How PostgreSQL says "try that again": serialization failure, and deadlock.
+RETRYABLE = {"40001", "40P01"}
+MAX_ATTEMPTS = 10
+
+
+async def run_serializable[T](
+    sessions: SessionFactory, work: Callable[[AsyncSession], Awaitable[T]]
+) -> T:
+    """Do the work as if no other transaction existed, and commit it.
+
+    PostgreSQL aborts transactions for which it cannot guarantee that. `work` then runs
+    again from the beginning, so it must do nothing that a rollback cannot undo.
+    """
+    for attempt in range(MAX_ATTEMPTS):
+        async with sessions() as session:
+            try:
+                result = await work(session)
+                # Here, too, PostgreSQL can still refuse.
+                await session.commit()
+            except DBAPIError as error:
+                if getattr(error.orig, "sqlstate", None) not in RETRYABLE:
+                    raise
+            else:
+                return result
+        # The random part keeps those who collided from meeting again. The session is
+        # closed by now, so nobody waits with a connection in their hands.
+        await asyncio.sleep(random.uniform(0, 0.01 * 2**attempt))
+    raise BusyError("Too many people are doing this right now. Please try again.")

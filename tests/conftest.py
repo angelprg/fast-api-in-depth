@@ -1,6 +1,7 @@
 """Fixtures for tests that use PostgreSQL. pytest makes them available to every test."""
 
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
+from functools import partial
 from uuid import uuid7
 
 import pytest
@@ -21,7 +22,7 @@ from sqlalchemy.ext.asyncio import (
 
 from shop.catalog.models import Product, ProductVariant
 from shop.config import Settings
-from shop.database import get_session
+from shop.database import get_serializable_sessions, get_session
 from shop.inventory.models import StockItem
 from shop.main import create_app
 from shop.orders.errors import MessengerError
@@ -131,6 +132,10 @@ async def build_app(
     def build() -> FastAPI:
         app = create_app(Settings(_env_file=None, redis_url=RedisDsn(test_redis_url)))
         app.dependency_overrides[get_session] = get_test_session
+        # A single connection has no competitors, so its isolation level is irrelevant.
+        app.dependency_overrides[get_serializable_sessions] = lambda: partial(
+            session_on, connection
+        )
         apps.append(app)
         return app
 

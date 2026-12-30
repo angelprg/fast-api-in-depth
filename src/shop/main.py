@@ -43,6 +43,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # By default, objects forget their values on commit and load them again when
         # used. That hidden query does not work in async code, so it is turned off.
         app.state.sessions = async_sessionmaker(engine, expire_on_commit=False)
+        # The same connection pool, but with stricter transactions.
+        app.state.serializable_sessions = async_sessionmaker(
+            engine.execution_options(isolation_level="SERIALIZABLE"),
+            expire_on_commit=False,
+        )
         yield
         await redis.aclose()
         await engine.dispose()
