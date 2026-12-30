@@ -1,8 +1,32 @@
 from collections.abc import AsyncIterator
-from typing import Annotated
+from datetime import datetime
+from typing import Annotated, ClassVar
 
 from fastapi import Depends, Request
+from sqlalchemy import DateTime, MetaData
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.orm import DeclarativeBase, MappedAsDataclass
+
+
+class Base(MappedAsDataclass, DeclarativeBase, kw_only=True, eq=False):
+    """The parent of all models. SQLAlchemy collects their tables in `metadata`.
+
+    `kw_only` makes constructor arguments readable. `eq=False` keeps two different
+    objects from being equal only because their fields have the same values.
+    """
+
+    # Without fixed names, a later migration could not refer to a constraint.
+    metadata = MetaData(
+        naming_convention={
+            "pk": "pk_%(table_name)s",
+            "uq": "uq_%(table_name)s_%(column_0_N_name)s",
+            "ix": "ix_%(table_name)s_%(column_0_N_name)s",
+            "fk": "fk_%(table_name)s_%(column_0_N_name)s",
+            "ck": "ck_%(table_name)s_%(constraint_name)s",
+        }
+    )
+    # Every datetime column stores a moment in time, not a local clock reading.
+    type_annotation_map: ClassVar = {datetime: DateTime(timezone=True)}
 
 
 async def get_session(request: Request) -> AsyncIterator[AsyncSession]:
