@@ -1,13 +1,18 @@
 """Simulates customers with Locust. See the README for how to run it.
 
-The environment variable VARIANT names a variant that has plenty of stock.
+The environment variable VARIANT contains the ids of variants with plenty of stock,
+separated by commas. BUYERS is the number of people who order, 2 by default.
 """
 
 import os
+from itertools import cycle
 from uuid import uuid4
 
 # `task` marks what a simulated user does, again and again. Users wait in between.
 from locust import HttpUser, constant, task
+
+# Each buyer takes the next one.
+variants = cycle(os.environ.get("VARIANT", "").split(","))
 
 
 class Visitor(HttpUser):
@@ -24,10 +29,11 @@ class Buyer(HttpUser):
     """Orders one piece after the other."""
 
     wait_time = constant(0.1)
-    # Always two of them, however many visitors there are.
-    fixed_count = 2
+    # Always the same number, however many visitors there are.
+    fixed_count = int(os.environ.get("BUYERS", "2"))
 
     def on_start(self) -> None:
+        self.variant = next(variants)
         email = f"{uuid4()}@example.com"
         password = "correct horse battery"
         self.client.post("/users", json={"email": email, "password": password})
@@ -37,5 +43,5 @@ class Buyer(HttpUser):
 
     @task
     def buy(self) -> None:
-        self.client.post("/cart/items", json={"variant_id": os.environ["VARIANT"]})
+        self.client.post("/cart/items", json={"variant_id": self.variant})
         self.client.post("/orders")
