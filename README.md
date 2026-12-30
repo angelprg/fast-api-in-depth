@@ -132,6 +132,7 @@ flowchart LR
 | `src/shop/models.py` | Imports the models of all modules, for the migrations |
 | `migrations/` | One script for each change to the tables |
 | `examples/` | Small scripts that show one idea outside the product |
+| `load_tests/` | Simulated customers, for measurements with Locust |
 | `tests/` | The test suite, run with pytest |
 | `.github/workflows/ci.yml` | The checks GitHub runs on every pull request |
 | `Dockerfile` | Builds the image that runs the API |
@@ -238,6 +239,16 @@ uv run lint-imports
 
 GitHub Actions runs the same checks and the tests on every pull request, and starts the Compose services. The steps are in [`ci.yml`](.github/workflows/ci.yml).
 
+### Measuring under load
+
+[Locust](https://locust.io) simulates many customers at the same time. `load_tests/customers.py` defines two kinds: a `Visitor` looks at products, and a `Buyer` places orders. Buyers need a variant with plenty of stock, whose id is in the variable `VARIANT`. This simulates 20 visitors for 15 seconds:
+
+```bash
+uv run locust --locustfile load_tests/customers.py --headless --users 20 --spawn-rate 50 --run-time 15s --host http://127.0.0.1:8000 --only-summary Visitor
+```
+
+Only measure your own server.
+
 ### Change the catalog
 
 Only the staff may add products. Register an account at http://127.0.0.1:8000/docs, and give it the staff role:
@@ -315,6 +326,12 @@ Then use the "Authorize" button on the same page. The user name is the email add
 | [39: Placing an order](https://github.com/angelprg/fast-api-in-depth/pull/39) | `39-place-order` | One transaction across several modules, copies on purpose, and who owns an order |
 | [40: The life of an order](https://github.com/angelprg/fast-api-in-depth/pull/40) | `40-order-lifecycle` | A small state machine, and what each change does to the stock |
 | [41: Telling the store by email](https://github.com/angelprg/fast-api-in-depth/pull/41) | `41-order-email` | Ports and adapters with `Protocol`, and what to do first: send or commit |
+
+### 6. Async in depth
+
+| Pull request | Branch | What it teaches |
+|---|---|---|
+| [42: Blocking the event loop](https://github.com/angelprg/fast-api-in-depth/pull/42) | `42-blocking-the-event-loop` | **Problem:** one blocking call stops every request. Load tests with Locust, and percentiles |
 
 ## License
 

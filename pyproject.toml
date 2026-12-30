@@ -27,6 +27,7 @@ build-backend = "uv_build"
 dev = [
     "httpx2>=2.18.4",
     "import-linter>=2.18",
+    "locust>=2.49.0",
     "mypy>=2.5.0",
     "pytest>=9.2.0",
     "ruff>=0.17.8",
@@ -44,7 +45,7 @@ extend-select = [
 ]
 
 [tool.mypy]
-files = ["src", "tests", "examples", "migrations"]
+files = ["src", "tests", "examples", "load_tests", "migrations"]
 mypy_path = "examples"
 strict = true
 # Teaches mypy about constructor arguments that Pydantic adds, such as `_env_file`.
