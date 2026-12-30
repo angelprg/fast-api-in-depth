@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import (
 from shop.config import Settings
 from shop.database import get_session
 from shop.main import create_app
+from shop.users.dependencies import require_staff
 
 
 def alembic_config(connection: Connection) -> Config:
@@ -101,6 +102,12 @@ def app(connection: AsyncConnection) -> FastAPI:
     app = create_app(Settings(_env_file=None))
     app.dependency_overrides[get_session] = get_test_session
     return app
+
+
+@pytest.fixture
+def everybody_is_staff(app: FastAPI) -> None:
+    """For tests that are not about permissions. See tests/test_permissions.py."""
+    app.dependency_overrides[require_staff] = lambda: None
 
 
 @pytest.fixture

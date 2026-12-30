@@ -4,6 +4,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from shop.catalog.models import Product
 
+pytestmark = pytest.mark.usefixtures("everybody_is_staff")
+
 
 @pytest.fixture(autouse=True)
 async def products(session: AsyncSession) -> None:

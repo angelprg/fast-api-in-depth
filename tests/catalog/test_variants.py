@@ -8,6 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from shop.catalog.models import Product, ProductVariant
 
+pytestmark = pytest.mark.usefixtures("everybody_is_staff")
+
 SIZE_M = {"sku": "SHIRT-M", "name": "Size M", "price_minor": 1999}
 
 

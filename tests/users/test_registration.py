@@ -13,7 +13,7 @@ async def test_the_response_never_contains_the_password(client: AsyncClient) -> 
     response = await client.post("/users", json=ANA)
 
     assert response.status_code == 201
-    assert response.json().keys() == {"id", "email", "created_at"}
+    assert response.json().keys() == {"id", "email", "role", "created_at"}
 
 
 async def test_only_a_hash_is_stored(
