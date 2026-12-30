@@ -288,6 +288,12 @@ Then use the "Authorize" button on the same page. The user name is the email add
 | [35: Limiting login attempts](https://github.com/angelprg/fast-api-in-depth/pull/35) | `35-login-brute-force` | **Problem:** a limit kept in memory fails with more than one process |
 | [36: Rate limiting with Redis](https://github.com/angelprg/fast-api-in-depth/pull/36) | `36-redis-rate-limiting` | Redis basics, atomic counters, and what to do when a helper fails |
 
+### 5. Cart and orders
+
+| Pull request | Branch | What it teaches |
+|---|---|---|
+| [37: The inventory module](https://github.com/angelprg/fast-api-in-depth/pull/37) | `37-inventory-stock` | A second business module, its public interface, and why stock is not a column of the catalog |
+
 ## License
 
 [MIT](LICENSE)
