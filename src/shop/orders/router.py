@@ -12,9 +12,7 @@ from shop.database import (
 )
 from shop.orders import service
 from shop.orders.dependencies import UnitOfWorkDep
-from shop.orders.events import Event
 from shop.orders.models import Order
-from shop.orders.ports import EventPublisherDep
 from shop.orders.schemas import OrderRead
 from shop.orders.unit_of_work import UnitOfWork
 from shop.users.dependencies import CurrentUser, StaffOnly
@@ -28,7 +26,6 @@ async def place_order(
     user: CurrentUser,
     session: SessionDep,
     serializable_sessions: SerializableSessionsDep,
-    publisher: EventPublisherDep,
     settings: SettingsDep,
     idempotency_key: Annotated[str | None, Header(min_length=1, max_length=255)] = None,
 ) -> OrderRead:
@@ -37,17 +34,15 @@ async def place_order(
     # would need two at the same time.
     await session.commit()
 
-    async def place(session: AsyncSession) -> tuple[Order, list[Event]]:
+    async def place(session: AsyncSession) -> Order:
         uow = UnitOfWork(session)
         order = await service.place_order(
             uow, user.id, settings.max_open_orders, idempotency_key
         )
-        return order, await uow.commit()
+        await uow.commit()
+        return order
 
-    # A repeated request has no events, since nothing has happened.
-    order, events = await run_serializable(serializable_sessions, place)
-    for event in events:
-        await publisher.publish(event)
+    order = await run_serializable(serializable_sessions, place)
     return OrderRead.model_validate(order)
 
 

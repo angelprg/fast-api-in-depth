@@ -4,7 +4,6 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from redis.asyncio import Redis
-from taskiq import AsyncBroker
 
 from shop import health
 from shop.cart.router import router as cart_router
@@ -14,20 +13,15 @@ from shop.config import Settings
 from shop.database import create_engine, create_sessions
 from shop.errors import PROBLEM_RESPONSES, add_error_handlers
 from shop.inventory.router import router as stock_router
-from shop.jobs import JobQueue, create_broker
-from shop.orders.ports import EventPublisher
 from shop.orders.router import router as order_router
 from shop.users.login_limit import LoginLimiter
 from shop.users.router import auth_router
 from shop.users.router import router as user_router
 
 
-def create_app(
-    settings: Settings | None = None, broker: AsyncBroker | None = None
-) -> FastAPI:
-    """Build the application. The server passes nothing; tests replace parts of it."""
+def create_app(settings: Settings | None = None) -> FastAPI:
+    """Build the application. Tests pass their own settings; the server passes none."""
     config = settings or Settings()
-    queue = broker or create_broker(config)
     # Connects with the first command. The timeout keeps a login from waiting long if
     # Redis does not answer.
     redis = Redis.from_url(
@@ -44,9 +38,7 @@ def create_app(
         app.state.serializable_sessions = create_sessions(
             engine.execution_options(isolation_level="SERIALIZABLE")
         )
-        await queue.startup()
         yield
-        await queue.shutdown()
         await redis.aclose()
         await engine.dispose()
 
@@ -60,10 +52,6 @@ def create_app(
 
     app.state.settings = config
     app.state.login_limiter = LoginLimiter(redis)
-    # `app.state` accepts anything. The annotation is what makes mypy compare the
-    # adapter with its port.
-    publisher: EventPublisher = JobQueue(queue)
-    app.state.event_publisher = publisher
 
     app.add_middleware(
         CORSMiddleware,

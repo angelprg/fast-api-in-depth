@@ -6,10 +6,8 @@ the one that sends emails, live elsewhere and import this file, never the revers
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Annotated, Protocol
+from typing import Protocol
 from uuid import UUID
-
-from fastapi import Depends, Request
 
 from shop.orders.events import Event
 from shop.values import Money, Quantity
@@ -41,11 +39,3 @@ class OrderMessenger(Protocol):
 class EventPublisher(Protocol):
     async def publish(self, event: Event) -> None:
         """Pass on what has happened. Somebody else will react to it."""
-
-
-def get_event_publisher(request: Request) -> EventPublisher:
-    publisher: EventPublisher = request.app.state.event_publisher
-    return publisher
-
-
-EventPublisherDep = Annotated[EventPublisher, Depends(get_event_publisher)]
