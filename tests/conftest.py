@@ -134,8 +134,14 @@ async def redis(test_redis_url: str) -> AsyncIterator[Redis]:
 
 
 @pytest.fixture
+def settings(test_redis_url: str) -> Settings:
+    url = RedisDsn(test_redis_url)
+    return Settings(_env_file=None, redis_url=url, cache_url=url)
+
+
+@pytest.fixture
 async def build_app(
-    connection: AsyncConnection, redis: Redis, test_redis_url: str
+    connection: AsyncConnection, redis: Redis, settings: Settings
 ) -> AsyncIterator[Callable[[], FastAPI]]:
     """Builds applications that share a database and Redis, like several processes."""
     apps: list[FastAPI] = []
@@ -146,7 +152,6 @@ async def build_app(
         return partial(session_on, connection)
 
     def build() -> FastAPI:
-        settings = Settings(_env_file=None, redis_url=RedisDsn(test_redis_url))
         app = create_app(settings)
         app.dependency_overrides[get_sessions] = sessions_on_connection
         app.dependency_overrides[get_serializable_sessions] = sessions_on_connection
@@ -156,6 +161,7 @@ async def build_app(
     yield build
     for app in apps:
         await app.state.login_limiter.redis.aclose()
+        await app.state.page_cache.redis.aclose()
 
 
 @pytest.fixture

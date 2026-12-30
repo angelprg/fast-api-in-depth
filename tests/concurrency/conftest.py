@@ -28,6 +28,7 @@ async def app(
         _env_file=None,
         database_url=PostgresDsn(test_database_url.render_as_string(False)),
         redis_url=RedisDsn(test_redis_url),
+        cache_url=RedisDsn(test_redis_url),
         # No test should have to wait long for the error.
         database_pool_timeout=timedelta(seconds=0.5),
     )
