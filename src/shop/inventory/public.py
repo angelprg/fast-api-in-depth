@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from shop.inventory.errors import NotEnoughStockError
 from shop.inventory.models import StockItem
+from shop.values import Quantity
 
 
 async def lock_items(
@@ -51,9 +52,9 @@ async def reserve_stock(session: AsyncSession, quantities: Mapping[UUID, int]) -
     items = await lock_items(session, quantities)
     for variant_id, quantity in quantities.items():
         item = items.get(variant_id)
-        if item is None or item.available < quantity:
-            raise NotEnoughStockError(variant_id, item.available if item else 0)
-        item.reserved += quantity
+        if item is None:
+            raise NotEnoughStockError(variant_id, available=0)
+        item.reserve(Quantity(quantity))
     await session.flush()
 
 
@@ -61,13 +62,12 @@ async def release_stock(session: AsyncSession, quantities: Mapping[UUID, int]) -
     """Make reserved pieces available again."""
     # A variant that was deleted since then has no stock, and nothing to release.
     for variant_id, item in (await lock_items(session, quantities)).items():
-        item.reserved -= quantities[variant_id]
+        item.release(Quantity(quantities[variant_id]))
     await session.flush()
 
 
 async def take_stock(session: AsyncSession, quantities: Mapping[UUID, int]) -> None:
     """Remove reserved pieces from the warehouse, because they were sold."""
     for variant_id, item in (await lock_items(session, quantities)).items():
-        item.reserved -= quantities[variant_id]
-        item.on_hand -= quantities[variant_id]
+        item.take(Quantity(quantities[variant_id]))
     await session.flush()
