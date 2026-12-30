@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID, uuid7
 
-from sqlalchemy import CheckConstraint, ForeignKey, func
+from sqlalchemy import CheckConstraint, ForeignKey, Index, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from shop.database import Base
@@ -19,6 +19,11 @@ class Category(Base):
 
 class Product(Base):
     __tablename__ = "products"
+    # The order of the columns matters: first what a query fixes, then what it sorts by.
+    __table_args__ = (
+        Index(None, "category_id", "id"),
+        Index(None, "name", "id"),
+    )
 
     # `init=False` keeps a column out of the constructor. The key is created in Python,
     # so it is known before the row is saved.
@@ -53,7 +58,12 @@ class ProductVariant(Base):
     """What a customer actually buys, such as the red shirt in size M."""
 
     __tablename__ = "product_variants"
-    __table_args__ = (CheckConstraint("price_minor >= 0", name="price_not_negative"),)
+    __table_args__ = (
+        CheckConstraint("price_minor >= 0", name="price_not_negative"),
+        # PostgreSQL does not create an index for a foreign key by itself.
+        Index(None, "product_id"),
+        Index(None, "price_minor"),
+    )
 
     id: Mapped[UUID] = mapped_column(
         primary_key=True, init=False, default_factory=uuid7

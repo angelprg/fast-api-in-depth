@@ -104,7 +104,10 @@ def matching(filters: ProductQuery) -> list[ColumnElement[bool]]:
     """The conditions that a product has to meet."""
     conditions: list[ColumnElement[bool]] = []
     if filters.category is not None:
-        conditions.append(Product.category.has(Category.slug == filters.category))
+        # A subquery with one value, unlike EXISTS, tells the planner that a single
+        # category is meant, so it can read the products in the order of the index.
+        category_id = select(Category.id).where(Category.slug == filters.category)
+        conditions.append(Product.category_id == category_id.scalar_subquery())
 
     # Collected first, so that one and the same variant has to meet both limits.
     price_limits: list[ColumnElement[bool]] = []

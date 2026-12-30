@@ -13,10 +13,7 @@ WHERE product_id IN (SELECT id FROM products ORDER BY id DESC LIMIT 20);
 \echo '3. A small category'
 EXPLAIN (ANALYZE, BUFFERS OFF)
 SELECT * FROM products
-WHERE EXISTS (
-    SELECT 1 FROM categories
-    WHERE categories.id = products.category_id AND slug = 'seed-50'
-)
+WHERE category_id = (SELECT id FROM categories WHERE slug = 'seed-50')
 ORDER BY id DESC LIMIT 20;
 
 \echo '4. A price that few variants have'
