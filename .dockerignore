@@ -1,0 +1,7 @@
+# Ignore everything, then allow only what the image needs. New files, including
+# secrets such as .env, stay out unless they are listed here.
+*
+!pyproject.toml
+!uv.lock
+!src
+**/__pycache__
