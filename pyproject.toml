@@ -6,6 +6,7 @@ requires-python = ">=3.14"
 license = "MIT"
 dependencies = [
     "fastapi>=0.170.4",
+    "pydantic-settings>=2.16.4",
     "uvicorn>=0.58.0",
 ]
 
@@ -36,6 +37,8 @@ extend-select = [
 [tool.mypy]
 files = ["src", "tests"]
 strict = true
+# Teaches mypy about constructor arguments that Pydantic adds, such as `_env_file`.
+plugins = ["pydantic.mypy"]
 
 [tool.pytest]
 testpaths = ["tests"]
