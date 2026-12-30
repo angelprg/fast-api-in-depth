@@ -1,0 +1,25 @@
+from datetime import datetime
+from typing import Annotated
+from uuid import UUID
+
+from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, SecretStr
+
+# One spelling per address, so that Ana@example.com cannot register twice.
+type Email = Annotated[EmailStr, AfterValidator(str.lower)]
+
+
+class UserCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: Email
+    # `SecretStr` prints as `**********`. The limit stops very long input, which would
+    # keep the hash function busy.
+    password: Annotated[SecretStr, Field(min_length=12, max_length=128)]
+
+
+class UserRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    email: str
+    created_at: datetime
