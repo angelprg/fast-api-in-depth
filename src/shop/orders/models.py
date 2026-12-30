@@ -4,7 +4,15 @@ from enum import StrEnum
 from typing import Any
 from uuid import UUID, uuid7
 
-from sqlalchemy import CheckConstraint, Enum, ForeignKey, Index, UniqueConstraint, func
+from sqlalchemy import (
+    CheckConstraint,
+    Enum,
+    ForeignKey,
+    Index,
+    UniqueConstraint,
+    func,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -41,6 +49,13 @@ class Order(Base):
         # The key only has to be unique for each customer. Rows without one never
         # conflict, because NULL is not equal to NULL.
         UniqueConstraint("user_id", "idempotency_key"),
+        # Contains only orders that wait for a decision, so it stays small while the
+        # table grows.
+        Index(
+            "ix_orders_pending",
+            "created_at",
+            postgresql_where=text("status = 'pending'"),
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(

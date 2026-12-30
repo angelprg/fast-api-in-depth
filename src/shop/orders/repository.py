@@ -1,3 +1,5 @@
+from collections.abc import Sequence
+from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -52,3 +54,17 @@ class OrderRepository:
             .where(Order.user_id == user_id, Order.status == OrderStatus.PENDING)
         )
         return await self.session.scalar(query) or 0
+
+    async def find_pending(
+        self, created_before: datetime, limit: int = 100
+    ) -> Sequence[UUID]:
+        """The oldest orders that wait for a decision. Only their ids."""
+        query = (
+            select(Order.id)
+            .where(
+                Order.status == OrderStatus.PENDING, Order.created_at < created_before
+            )
+            .order_by(Order.created_at)
+            .limit(limit)
+        )
+        return (await self.session.scalars(query)).all()

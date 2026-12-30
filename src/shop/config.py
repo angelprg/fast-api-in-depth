@@ -52,6 +52,8 @@ class Settings(BaseSettings):
     # Orders of one customer that the store has not decided about. Each of them keeps
     # pieces from everybody else. Load tests raise this limit.
     max_open_orders: PositiveInt = 3
+    # How long the store may take to decide. After that, others can buy the pieces.
+    order_lifetime: timedelta = timedelta(days=2)
     # Whoever knows this can log in as anybody. A fixed default would be public, in
     # this file. A random one is safe, but every restart logs everybody out.
     jwt_secret: Annotated[SecretStr, Field(min_length=32)] = Field(
