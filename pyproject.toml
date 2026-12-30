@@ -23,6 +23,7 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "httpx2>=2.18.4",
+    "import-linter>=2.18",
     "mypy>=2.5.0",
     "pytest>=9.2.0",
     "ruff>=0.17.8",
@@ -72,3 +73,42 @@ name = "ruff format"
 type = "module"
 module = "ruff"
 options = "format --quiet REVISION_SCRIPT_FILENAME"
+
+[tool.importlinter]
+root_package = "shop"
+# Lets a rule mention packages that are not ours, such as FastAPI.
+include_external_packages = true
+
+# A line may import from the lines below it, never from those above. `|` separates
+# modules that must not know each other, and `:` those that may.
+[[tool.importlinter.contracts]]
+name = "Layers of the application"
+type = "layers"
+layers = [
+    "shop.main",
+    "shop.models",
+    "shop.catalog | shop.users",
+    "shop.database : shop.pagination : shop.errors",
+    "shop.config",
+]
+
+# `shop.models` is the exception, because migrations need every table.
+[[tool.importlinter.contracts]]
+name = "Tables and business code of the catalog are private"
+type = "protected"
+protected_modules = ["shop.catalog.models", "shop.catalog.service"]
+allowed_importers = ["shop.catalog", "shop.models"]
+
+[[tool.importlinter.contracts]]
+name = "Tables, passwords and business code of the users are private"
+type = "protected"
+protected_modules = ["shop.users.models", "shop.users.passwords", "shop.users.service"]
+allowed_importers = ["shop.users", "shop.models"]
+
+[[tool.importlinter.contracts]]
+name = "Business code does not know about HTTP"
+type = "forbidden"
+source_modules = ["shop.catalog.service", "shop.users.service"]
+forbidden_modules = ["fastapi", "starlette"]
+# Only direct imports count. `shop.errors` needs FastAPI for its handlers.
+allow_indirect_imports = true

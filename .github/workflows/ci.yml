@@ -61,6 +61,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: uv run mypy
 
+      - name: Check imports between modules
+        if: ${{ !cancelled() }}
+        run: uv run lint-imports --no-logo
+
       - name: Run tests
         if: ${{ !cancelled() }}
         run: uv run pytest

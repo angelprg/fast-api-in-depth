@@ -184,6 +184,12 @@ Check the types:
 uv run mypy
 ```
 
+Check which module imports which, against the rules in `pyproject.toml`:
+
+```bash
+uv run lint-imports
+```
+
 GitHub Actions runs the same checks and the tests on every pull request, and starts the Compose services. The steps are in [`ci.yml`](.github/workflows/ci.yml).
 
 ## Tutorial index
@@ -236,6 +242,7 @@ GitHub Actions runs the same checks and the tests on every pull request, and sta
 | Pull request | Branch | What it teaches |
 |---|---|---|
 | [29: Users and passwords](https://github.com/angelprg/fast-api-in-depth/pull/29) | `29-users-and-passwords` | Password hashing with Argon2, salts, and secrets that stay secret |
+| [30: Module boundaries](https://github.com/angelprg/fast-api-in-depth/pull/30) | `30-module-boundaries` | A modular monolith, public interfaces, and import rules checked in CI |
 
 ## License
 
