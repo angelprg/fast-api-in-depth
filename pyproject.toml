@@ -5,6 +5,7 @@ description = "A product catalog API that doubles as an in-depth FastAPI tutoria
 requires-python = ">=3.14"
 license = "MIT"
 dependencies = [
+    "aiobotocore>=3.11.0",
     "aiosmtplib>=5.1.5",
     "alembic>=1.20.1",
     "asyncpg>=0.32.0",
@@ -34,6 +35,7 @@ dev = [
     "mypy>=2.5.0",
     "pytest>=9.2.0",
     "ruff>=0.17.8",
+    "types-aiobotocore[s3]>=3.10.0",
 ]
 
 [tool.ruff.lint]
@@ -99,7 +101,7 @@ layers = [
     "shop.models",
     "shop.notifications",
     "shop.orders",
-    "shop.cart",
+    "shop.cart | shop.media",
     "shop.catalog | shop.inventory",
     "shop.users",
     "shop.database : shop.pagination : shop.errors : shop.retries : shop.values",
@@ -128,6 +130,12 @@ protected_modules = [
     "shop.inventory.service",
 ]
 allowed_importers = ["shop.inventory", "shop.models"]
+
+[[tool.importlinter.contracts]]
+name = "Tables and business code of the images are private"
+type = "protected"
+protected_modules = ["shop.media.models", "shop.media.service"]
+allowed_importers = ["shop.media", "shop.models"]
 
 [[tool.importlinter.contracts]]
 name = "Tables of the notifications are private"
@@ -169,6 +177,7 @@ source_modules = [
     "shop.inventory.public",
     "shop.inventory.repository",
     "shop.inventory.service",
+    "shop.media.service",
     "shop.orders.handlers",
     "shop.orders.repository",
     "shop.orders.service",

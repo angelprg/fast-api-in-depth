@@ -6,6 +6,7 @@ from fastapi import Depends, Request
 from pydantic import (
     EmailStr,
     Field,
+    HttpUrl,
     PositiveInt,
     PostgresDsn,
     RedisDsn,
@@ -38,6 +39,13 @@ class Settings(BaseSettings):
     database_pool_timeout: timedelta = timedelta(seconds=5)
     # The number at the end selects one of the separate databases inside Redis.
     redis_url: RedisDsn = RedisDsn("redis://127.0.0.1:6379/0")
+    # The storage for images, as we reach it and as browsers do. In Docker, these are
+    # different addresses. The defaults match the service in compose.yaml.
+    storage_url: HttpUrl = HttpUrl("http://127.0.0.1:9000")
+    storage_public_url: HttpUrl = HttpUrl("http://127.0.0.1:9000")
+    storage_access_key: str = "shop"
+    storage_secret_key: SecretStr = SecretStr("shop-secret")
+    storage_bucket: str = "images"
     # The mail server. The default is the test server in compose.yaml.
     smtp_host: str = "127.0.0.1"
     smtp_port: int = 1025

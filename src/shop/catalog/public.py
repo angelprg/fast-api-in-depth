@@ -7,6 +7,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from shop.catalog.errors import ProductNotFoundError
 from shop.catalog.models import Product, ProductVariant
 
 
@@ -38,3 +39,8 @@ async def find_variants(
         )
         for variant, product_name in await session.execute(query)
     }
+
+
+async def ensure_product_exists(session: AsyncSession, product_id: UUID) -> None:
+    if await session.scalar(select(Product.id).where(Product.id == product_id)) is None:
+        raise ProductNotFoundError(product_id)

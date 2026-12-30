@@ -28,6 +28,7 @@ from shop.database import SessionFactory, get_serializable_sessions, get_session
 from shop.inventory.models import StockItem
 from shop.jobs import JobQueue
 from shop.main import create_app
+from shop.media.formats import ImageFormat
 from shop.notifications.models import SentEmail
 from shop.orders.outbox import publish_saved_events
 from shop.orders.ports import MessageLine, OrderMessage
@@ -189,6 +190,28 @@ def messenger() -> FakeMessenger:
     return FakeMessenger()
 
 
+class FakeImageStorage:
+    """Fulfils the port `ImageStorage` with a dictionary."""
+
+    def __init__(self) -> None:
+        self.files: dict[str, tuple[bytes, ImageFormat]] = {}
+
+    async def save(self, key: str, data: bytes, image_format: ImageFormat) -> None:
+        self.files[key] = (data, image_format)
+
+    async def delete(self, key: str) -> None:
+        del self.files[key]
+
+    def url(self, key: str) -> str:
+        return f"https://images.example.com/{key}"
+
+
+@pytest.fixture
+def image_storage(app: FastAPI) -> FakeImageStorage:
+    app.state.image_storage = storage = FakeImageStorage()
+    return storage
+
+
 @pytest.fixture
 def do_jobs(
     connection: AsyncConnection, messenger: FakeMessenger
@@ -208,7 +231,9 @@ def mail_server() -> Iterator[MailServer]:
 
 
 @pytest.fixture
-async def client(app: FastAPI) -> AsyncIterator[AsyncClient]:
+async def client(
+    app: FastAPI, image_storage: FakeImageStorage
+) -> AsyncIterator[AsyncClient]:
     """Calls the app in the event loop of the test, so both can share a connection."""
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:

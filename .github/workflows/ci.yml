@@ -44,6 +44,18 @@ jobs:
           --health-interval 2s
           --health-timeout 3s
           --health-retries 15
+      storage:
+        image: rustfs/rustfs:1.1.0
+        env:
+          RUSTFS_ACCESS_KEY: shop
+          RUSTFS_SECRET_KEY: shop-secret
+        ports:
+          - 9000:9000
+        options: >-
+          --health-cmd "curl --fail --silent http://127.0.0.1:9000/health"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
     steps:
       # Actions are pinned to a commit, because a tag can be moved to other code.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
