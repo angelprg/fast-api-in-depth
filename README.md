@@ -280,6 +280,7 @@ Then use the "Authorize" button on the same page. The user name is the email add
 | [33: Roles and permissions](https://github.com/angelprg/fast-api-in-depth/pull/33) | `33-roles-and-permissions` | Authorization as a dependency, 401 against 403, and a test that finds unprotected endpoints |
 | [34: CORS](https://github.com/angelprg/fast-api-in-depth/pull/34) | `34-cors` | What browsers enforce, what they don't, and preflight requests |
 | [35: Limiting login attempts](https://github.com/angelprg/fast-api-in-depth/pull/35) | `35-login-brute-force` | **Problem:** a limit kept in memory fails with more than one process |
+| [36: Rate limiting with Redis](https://github.com/angelprg/fast-api-in-depth/pull/36) | `36-redis-rate-limiting` | Redis basics, atomic counters, and what to do when a helper fails |
 
 ## License
 
