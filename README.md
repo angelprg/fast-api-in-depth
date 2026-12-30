@@ -424,6 +424,7 @@ Then use the "Authorize" button on the same page. The user name is the email add
 | Pull request | Branch | What it teaches |
 |---|---|---|
 | [68: Image uploads](https://github.com/angelprg/fast-api-in-depth/pull/68) | `68-image-uploads` | `UploadFile`, object storage, and why the body is read before the token is checked |
+| [69: Presigned uploads](https://github.com/angelprg/fast-api-in-depth/pull/69) | `69-presigned-urls` | The API signs a permission, and the browser sends the file to the storage |
 
 ## License
 
