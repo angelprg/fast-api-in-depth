@@ -53,8 +53,12 @@ async def test_a_product_can_move_to_and_leave_a_category(client: AsyncClient) -
     url = f"/products/{await create_product(client, None)}"
     category_id = await create_category(client, "shirts")
 
-    moved = await client.patch(url, json={"category_id": category_id})
-    removed = await client.patch(url, json={"category_id": None})
+    moved = await client.patch(
+        url, json={"category_id": category_id}, headers={"If-Match": '"1"'}
+    )
+    removed = await client.patch(
+        url, json={"category_id": None}, headers={"If-Match": '"2"'}
+    )
 
     assert moved.json()["category"]["slug"] == "shirts"
     assert removed.json()["category"] is None

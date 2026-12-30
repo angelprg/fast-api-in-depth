@@ -72,7 +72,11 @@ async def test_people_can_write_queries_like_in_a_search_engine(
 async def test_a_changed_product_is_found_by_its_new_words(client: AsyncClient) -> None:
     product = (await client.get("/products/search?q=coat")).json()["items"][0]
 
-    await client.patch(f"/products/{product['id']}", json={"name": "Parka"})
+    await client.patch(
+        f"/products/{product['id']}",
+        json={"name": "Parka"},
+        headers={"If-Match": '"1"'},
+    )
 
     assert await search(client, "parka") == ["coat"]
     assert await search(client, "coat") == []
