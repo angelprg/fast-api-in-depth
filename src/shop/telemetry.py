@@ -61,9 +61,12 @@ def start_telemetry(settings: Settings, process: str) -> None:
     trace.set_tracer_provider(traces)
 
 
-def trace_queries(engine: AsyncEngine) -> None:
-    """Make each query a part of the request or job that needs it."""
-    SQLAlchemyInstrumentor().instrument(engine=engine.sync_engine)
+def trace_queries(*engines: AsyncEngine) -> None:
+    """Make each query a part of the request or job that needs it.
+
+    Name all engines at once. A second call would have no effect.
+    """
+    SQLAlchemyInstrumentor().instrument(engines=[each.sync_engine for each in engines])
 
 
 def context_to_carry() -> dict[str, str]:
