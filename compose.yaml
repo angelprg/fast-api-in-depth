@@ -63,6 +63,26 @@ services:
         - action: rebuild
           path: uv.lock
 
+  # Puts jobs into the queue when their time has come. There must be only one, or each of
+  # these jobs would be done several times.
+  scheduler:
+    image: shop
+    build: .
+    command:
+      ["taskiq", "scheduler", "shop.jobs:create_scheduler", "--update-interval", "5"]
+    environment:
+      <<: *addresses
+    depends_on:
+      redis:
+        condition: service_healthy
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./src
+          target: /app/src
+        - action: rebuild
+          path: uv.lock
+
   # Accepts every email and delivers none. Read them at http://127.0.0.1:8025.
   mail:
     image: axllent/mailpit:v1.35.1

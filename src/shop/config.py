@@ -43,6 +43,9 @@ class Settings(BaseSettings):
     smtp_port: int = 1025
     # For all the emails of one order together.
     mail_timeout: timedelta = timedelta(seconds=5)
+    # How long a failed job waits at most before its second attempt. It doubles after
+    # each further one.
+    job_retry_delay: timedelta = timedelta(seconds=5)
     mail_from: EmailStr = "shop@example.com"
     # Where the store receives its orders.
     store_email: EmailStr = "orders@example.com"

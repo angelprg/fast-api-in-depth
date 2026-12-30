@@ -70,7 +70,7 @@ git switch main && git pull
 
 ## Architecture
 
-The project is an installable Python package named `shop`, in `src/shop`. It is a modular monolith: one application, divided into modules that may only use the public parts of each other. It runs as two kinds of processes: the API answers requests, and a worker does everything that can wait. Docker Compose starts them together with PostgreSQL, Redis and Mailpit, a mail server for testing.
+The project is an installable Python package named `shop`, in `src/shop`. It is a modular monolith: one application, divided into modules that may only use the public parts of each other. It runs as three kinds of processes: the API answers requests, a worker does everything that can wait, and a scheduler puts jobs into the queue when their time has come. Docker Compose starts them together with PostgreSQL, Redis and Mailpit, a mail server for testing.
 
 ```mermaid
 flowchart LR
@@ -106,6 +106,7 @@ flowchart LR
     users -->|login attempts| redis[(Redis)]
     orders -->|new jobs| redis
     redis -->|next job| jobs
+    scheduler[Scheduler process] -->|jobs whose time has come| redis
     jobs -->|read the order| postgres
 ```
 
@@ -115,7 +116,7 @@ flowchart LR
 
 **Cart.** Each customer has one cart. It shows current prices and warns when there are not enough pieces, but it does not reserve anything.
 
-**Orders.** Placing an order copies the names and prices from the catalog, reserves the pieces and empties the cart, all in one transaction. The API then puts a job into a queue in Redis, and a worker process tells the store and the customer by email. If the API stops, the job is still there. Mailpit catches the emails, and shows them at <http://127.0.0.1:8025>. The staff then confirm the order, which takes the pieces out of the warehouse, or cancel it, which makes them available again. A customer can have at most three orders that the store has not confirmed yet. Locks on the stock rows make sure that no piece is sold twice.
+**Orders.** Placing an order copies the names and prices from the catalog, reserves the pieces and empties the cart, all in one transaction. The API then puts a job into a queue in Redis, and a worker process tells the store and the customer by email. If the API stops, the job is still there. If a job fails, it is repeated, each time after a longer wait, and put aside after 10 attempts. Mailpit catches the emails, and shows them at <http://127.0.0.1:8025>. The staff then confirm the order, which takes the pieces out of the warehouse, or cancel it, which makes them available again. A customer can have at most three orders that the store has not confirmed yet. Locks on the stock rows make sure that no piece is sold twice.
 
 **Users.** People can register with an email address and a password, log in, stay logged in, and log out. Repeated attempts to log in are limited.
 
@@ -124,6 +125,8 @@ flowchart LR
 | `src/shop/main.py` | Builds the FastAPI application |
 | `src/shop/health.py` | The health endpoint |
 | `src/shop/jobs.py` | The job queue: what the API puts in, and what the workers do |
+| `src/shop/retries.py` | What happens to jobs that fail |
+| `src/shop/retry_failed_jobs.py` | Gives the jobs that were put aside another chance |
 | `src/shop/config.py` | Settings, read from environment variables |
 | `src/shop/database.py` | The base of all models, and a database session per request |
 | `src/shop/errors.py` | Turns every error into the same response format |
@@ -143,8 +146,8 @@ flowchart LR
 | `load_tests/` | Simulated customers, for measurements with Locust |
 | `tests/` | The test suite, run with pytest |
 | `.github/workflows/ci.yml` | The checks GitHub runs on every pull request |
-| `Dockerfile` | Builds the image that runs the API and the worker |
-| `compose.yaml` | Starts the API, the worker, PostgreSQL, Redis and a mail server together |
+| `Dockerfile` | Builds the image that runs the API, the worker and the scheduler |
+| `compose.yaml` | Starts the API, the worker, the scheduler, PostgreSQL, Redis and a mail server together |
 | `pyproject.toml` | Project metadata, dependencies, and build and tool settings |
 | `uv.lock` | The exact version of every dependency |
 | `.python-version` | The Python version uv uses for this project |
@@ -189,6 +192,12 @@ Start a worker in another terminal. Without it, orders work, but nobody receives
 uv run taskiq worker shop.jobs:create_broker --workers 1
 ```
 
+Failed jobs are repeated by a scheduler, in one more terminal:
+
+```bash
+uv run taskiq scheduler shop.jobs:create_scheduler --update-interval 5
+```
+
 Open <http://127.0.0.1:8000/docs> for the interactive documentation, or call the API from another terminal:
 
 ```bash
@@ -203,7 +212,7 @@ uv run pytest
 
 ### Running in Docker
 
-This needs only Docker, not uv. Build the image, start PostgreSQL, Redis and the mail server, run the migrations and start the API and the worker:
+This needs only Docker, not uv. Build the image, start PostgreSQL, Redis and the mail server, run the migrations and start the API, the worker and the scheduler:
 
 ```bash
 docker compose up --build --detach --wait
@@ -381,6 +390,7 @@ Then use the "Authorize" button on the same page. The user name is the email add
 | [60: Background tasks](https://github.com/angelprg/fast-api-in-depth/pull/60) | `60-background-tasks` | `BackgroundTasks`: what they do, and what they do not do |
 | [61: A crash loses the emails](https://github.com/angelprg/fast-api-in-depth/pull/61) | `61-lost-background-tasks` | **Problem:** background tasks live in memory. Tests that kill a process |
 | [62: A job queue](https://github.com/angelprg/fast-api-in-depth/pull/62) | `62-job-queue` | Queues, workers and acknowledgement. The options compared, and why Taskiq |
+| [63: Retries](https://github.com/angelprg/fast-api-in-depth/pull/63) | `63-job-retries` | Exponential backoff, jitter, and a place for jobs that failed |
 
 ## License
 

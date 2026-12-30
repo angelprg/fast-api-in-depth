@@ -8,15 +8,24 @@ import logging
 from datetime import timedelta
 from uuid import UUID
 
-from taskiq import AsyncBroker, TaskiqDepends, TaskiqEvents, TaskiqState
+from taskiq import (
+    AsyncBroker,
+    ScheduleSource,
+    TaskiqDepends,
+    TaskiqEvents,
+    TaskiqScheduler,
+    TaskiqState,
+)
 from taskiq.exceptions import SendTaskError
-from taskiq_redis import RedisStreamBroker
+from taskiq.serializers import JSONSerializer
+from taskiq_redis import ListRedisScheduleSource, RedisStreamBroker
 
 from shop.config import Settings
 from shop.database import create_engine, create_sessions
 from shop.notifications.email import EmailMessenger
 from shop.orders.events import Event, OrderPlaced
 from shop.orders.handlers import announce_order
+from shop.retries import Retries
 
 logger = logging.getLogger(__name__)
 
@@ -51,6 +60,25 @@ class JobQueue:
             logger.exception("Nobody was told about order %s", event.order_id)
 
 
+class RedisSchedules(ListRedisScheduleSource):
+    async def shutdown(self) -> None:
+        # The library forgets to close its connections.
+        await self._connection_pool.disconnect()
+
+
+def create_schedules(settings: Settings) -> ScheduleSource:
+    """Jobs that have to wait for a certain time, before they go into the queue."""
+    # The default is `pickle`, a format that can contain code. Whoever is able to write
+    # to Redis could then run anything in our processes.
+    return RedisSchedules(str(settings.redis_url), serializer=JSONSerializer())
+
+
+def create_scheduler() -> TaskiqScheduler:
+    """For `taskiq scheduler shop.jobs:create_scheduler`. Only one may run at a time."""
+    settings = Settings()
+    return TaskiqScheduler(create_broker(settings), [create_schedules(settings)])
+
+
 def create_broker(settings: Settings | None = None) -> AsyncBroker:
     """Connect to the queue. The API passes its settings, the workers pass none."""
     config = settings or Settings()
@@ -66,6 +94,8 @@ def create_broker(settings: Settings | None = None) -> AsyncBroker:
         # If a worker dies while it looks for unfinished jobs, others may look again.
         unacknowledged_lock_timeout=10,
     )
+    schedules = create_schedules(config)
+    broker.add_middlewares(Retries(schedules, config.job_retry_delay))
     JobQueue(broker)
 
     # Only workers call these two. The API has its own engine.

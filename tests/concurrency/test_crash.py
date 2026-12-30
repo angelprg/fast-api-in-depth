@@ -1,13 +1,23 @@
 import asyncio
+from uuid import UUID
 
 import pytest
 from fastapi import FastAPI
 from httpx2 import AsyncClient
 from mail_server import MailServer
+from pydantic import RedisDsn
+from redis.asyncio import Redis
 
-from concurrency.processes import running_api, running_worker
+from concurrency.processes import (
+    free_port,
+    running_api,
+    running_scheduler,
+    running_worker,
+)
 from shop.catalog.models import ProductVariant
 from shop.config import Settings
+from shop.jobs import JobQueue, create_broker
+from shop.orders.events import OrderPlaced
 
 
 @pytest.fixture
@@ -43,4 +53,31 @@ async def test_the_store_hears_about_an_order_despite_a_crash(
     with MailServer() as mail_server:
         environment["SHOP_SMTP_PORT"] = str(mail_server.port)
         with running_worker(environment):
+            await until_messages_arrive(mail_server, 2)
+
+
+async def test_an_unreachable_mail_server_only_delays_the_emails(
+    environment: dict[str, str],
+    client: AsyncClient,
+    customer: dict[str, str],
+    shirt: ProductVariant,
+    redis: Redis,
+) -> None:
+    port = free_port()
+    environment |= {"SHOP_SMTP_PORT": str(port), "SHOP_JOB_RETRY_DELAY": "PT0.1S"}
+    # The application of this test does its jobs at once, so we add one for the worker.
+    item = {"variant_id": str(shirt.id)}
+    await client.post("/cart/items", json=item, headers=customer)
+    order = (await client.post("/orders", headers=customer)).json()
+    redis_url = RedisDsn(environment["SHOP_REDIS_URL"])
+    broker = create_broker(Settings(_env_file=None, redis_url=redis_url))
+    await JobQueue(broker).publish(OrderPlaced(UUID(order["id"])))
+    await broker.shutdown()
+
+    with running_worker(environment), running_scheduler(environment):
+        async with asyncio.timeout(10):
+            while not await redis.keys("schedule:data:*"):  # noqa: ASYNC110
+                await asyncio.sleep(0.05)
+        # The first attempt has failed. Now the mail server comes back.
+        with MailServer(port=port) as mail_server:
             await until_messages_arrive(mail_server, 2)
