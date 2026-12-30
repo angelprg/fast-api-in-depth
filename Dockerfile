@@ -31,4 +31,7 @@ EXPOSE 8000
 
 # 0.0.0.0 accepts connections from outside the container; the default, 127.0.0.1,
 # would only accept them from inside it.
-CMD ["uvicorn", "--factory", "shop.main:create_app", "--host", "0.0.0.0", "--port", "8000"]
+# When asked to stop, Uvicorn finishes the requests that are running, but waits at most
+# this long. A download over a bad connection could take hours.
+CMD ["uvicorn", "--factory", "shop.main:create_app", "--host", "0.0.0.0", "--port", "8000", \
+     "--timeout-graceful-shutdown", "5"]
