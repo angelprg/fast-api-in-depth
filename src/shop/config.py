@@ -42,6 +42,9 @@ class Settings(BaseSettings):
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     # Text for people, JSON for programs that collect logs.
     log_format: Literal["text", "json"] = "text"
+    # Where to send measurements, such as http://127.0.0.1:4318. Nowhere by default.
+    otlp_url: HttpUrl | None = None
+    metrics_interval: timedelta = timedelta(seconds=15)
     # `postgresql` is the database, and `asyncpg` the driver SQLAlchemy talks through.
     database_url: PostgresDsn = PostgresDsn(
         "postgresql+asyncpg://shop:shop@127.0.0.1:5432/shop"

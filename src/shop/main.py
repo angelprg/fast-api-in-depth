@@ -20,6 +20,7 @@ from shop.notifications.webhooks import documentation as webhook_documentation
 from shop.orders.live import LiveUpdates
 from shop.orders.router import router as order_router
 from shop.request_log import RequestLog
+from shop.telemetry import start_telemetry
 from shop.users.login_limit import LoginLimiter
 from shop.users.router import auth_router
 from shop.users.router import router as user_router
@@ -31,6 +32,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     if settings is None:
         # Only as a server. In tests, pytest collects the log.
         configure_logging(config)
+        start_telemetry(config, "api")
     # Connects with the first command. The timeout keeps a login from waiting long if
     # Redis does not answer.
     redis = Redis.from_url(
