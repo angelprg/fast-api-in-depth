@@ -70,7 +70,7 @@ git switch main && git pull
 
 ## Architecture
 
-The project is an installable Python package named `shop`, in `src/shop`. Uvicorn, a web server, passes each request to a FastAPI application. Docker Compose can start the API together with PostgreSQL. Products can be created, listed, read, changed and deleted, and belong to a category. Each product has variants, such as sizes, with a SKU and a price. The product list can be filtered by category and price, sorted, and read page by page, and searched by text.
+The project is an installable Python package named `shop`, in `src/shop`. Uvicorn, a web server, passes each request to a FastAPI application. Docker Compose can start the API together with PostgreSQL. Products can be created, listed, read, changed and deleted, and belong to a category. Each product has variants, such as sizes, with a SKU and a price. The product list can be filtered by category and price, sorted, and read page by page, and searched by text. People can register with an email address and a password.
 
 | Path | Purpose |
 |---|---|
@@ -82,6 +82,7 @@ The project is an installable Python package named `shop`, in `src/shop`. Uvicor
 | `src/shop/pagination.py` | The format of a page of results |
 | `src/shop/catalog/` | The catalog module: what the store sells |
 | `src/shop/seed.py` | Fills the database with made-up products, for measurements |
+| `src/shop/users/` | The users module: accounts and passwords |
 | `src/shop/models.py` | Imports the models of all modules, for the migrations |
 | `migrations/` | One script for each change to the tables |
 | `examples/` | Small scripts that show one idea outside the product |
@@ -229,6 +230,12 @@ GitHub Actions runs the same checks and the tests on every pull request, and sta
 | [26: Cursor pagination](https://github.com/angelprg/fast-api-in-depth/pull/26) | `26-cursor-pagination` | Pages that stay fast and stable, row comparison, and generic functions |
 | [27: Search with `ILIKE`](https://github.com/angelprg/fast-api-in-depth/pull/27) | `27-search-with-ilike` | **Problem:** pattern search reads the whole table and does not understand words |
 | [28: Full-text search](https://github.com/angelprg/fast-api-in-depth/pull/28) | `28-full-text-search` | `tsvector`, ranking, GIN indexes and generated columns |
+
+### 4. Security
+
+| Pull request | Branch | What it teaches |
+|---|---|---|
+| [29: Users and passwords](https://github.com/angelprg/fast-api-in-depth/pull/29) | `29-users-and-passwords` | Password hashing with Argon2, salts, and secrets that stay secret |
 
 ## License
 

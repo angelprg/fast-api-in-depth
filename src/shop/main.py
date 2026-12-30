@@ -9,6 +9,7 @@ from shop.catalog.router import category_router
 from shop.catalog.router import router as product_router
 from shop.config import Settings
 from shop.errors import PROBLEM_RESPONSES, add_error_handlers
+from shop.users.router import router as user_router
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -38,5 +39,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health.router)
     app.include_router(category_router)
     app.include_router(product_router)
+    app.include_router(user_router)
 
     return app
