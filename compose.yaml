@@ -32,6 +32,9 @@ services:
 
   db:
     image: postgres:18.7
+    # The default of 4 assumes a spinning disk, where jumping to a row is slow. On an
+    # SSD it makes the planner avoid indexes that would help.
+    command: ["postgres", "-c", "random_page_cost=1.1"]
     environment:
       # Good enough on a laptop, where only this machine can connect.
       POSTGRES_USER: shop
