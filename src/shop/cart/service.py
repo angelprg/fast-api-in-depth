@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete
 
 # The general `sqlalchemy.insert` has no ON CONFLICT, because each database has its own.
 from sqlalchemy.dialects.postgresql import insert
@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from shop.cart.errors import TooManyPiecesError, UnknownVariantError
 from shop.cart.models import CartItem
+from shop.cart.public import cart_contents
 from shop.cart.schemas import CartLine, CartRead
 from shop.catalog.public import find_variants
 from shop.database import constraint_errors
@@ -49,14 +50,7 @@ async def remove_from_cart(
 
 
 async def read_cart(session: AsyncSession, user_id: UUID) -> CartRead:
-    query = (
-        select(CartItem.variant_id, CartItem.quantity)
-        .where(CartItem.user_id == user_id)
-        .order_by(CartItem.added_at, CartItem.variant_id)
-    )
-    quantities = {
-        variant_id: quantity for variant_id, quantity in await session.execute(query)
-    }
+    quantities = await cart_contents(session, user_id)
     variants = await find_variants(session, quantities)
     stock = await available_stock(session, quantities)
     lines = [

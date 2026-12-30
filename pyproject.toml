@@ -91,6 +91,7 @@ type = "layers"
 layers = [
     "shop.main",
     "shop.models",
+    "shop.orders",
     "shop.cart",
     "shop.catalog | shop.inventory",
     "shop.users",
@@ -118,6 +119,12 @@ protected_modules = ["shop.inventory.models", "shop.inventory.service"]
 allowed_importers = ["shop.inventory", "shop.models"]
 
 [[tool.importlinter.contracts]]
+name = "Tables and business code of the orders are private"
+type = "protected"
+protected_modules = ["shop.orders.models", "shop.orders.service"]
+allowed_importers = ["shop.orders", "shop.models"]
+
+[[tool.importlinter.contracts]]
 name = "Tables, passwords and business code of the users are private"
 type = "protected"
 protected_modules = [
@@ -133,11 +140,13 @@ allowed_importers = ["shop.users", "shop.models"]
 name = "Business code does not know about HTTP"
 type = "forbidden"
 source_modules = [
+    "shop.cart.public",
     "shop.cart.service",
     "shop.catalog.public",
     "shop.catalog.service",
     "shop.inventory.public",
     "shop.inventory.service",
+    "shop.orders.service",
     "shop.users.service",
     "shop.users.sessions",
 ]

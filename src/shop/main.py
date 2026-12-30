@@ -13,6 +13,7 @@ from shop.catalog.router import router as product_router
 from shop.config import Settings
 from shop.errors import PROBLEM_RESPONSES, add_error_handlers
 from shop.inventory.router import router as stock_router
+from shop.orders.router import router as order_router
 from shop.users.login_limit import LoginLimiter
 from shop.users.router import auth_router
 from shop.users.router import router as user_router
@@ -64,6 +65,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(product_router)
     app.include_router(stock_router)
     app.include_router(cart_router)
+    app.include_router(order_router)
     app.include_router(user_router)
     app.include_router(auth_router)
 
