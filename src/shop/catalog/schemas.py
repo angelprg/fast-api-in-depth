@@ -4,7 +4,13 @@ from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+)
 
 # `type` creates a named type alias (Python 3.12). `Annotated` keeps `str` as the type
 # and attaches rules to it, which mypy ignores and Pydantic enforces.
@@ -27,6 +33,24 @@ class ProductCreate(BaseModel):
     name: ProductName
     slug: Slug
     description: Annotated[str, Field(max_length=5000)] = ""
+
+
+class ProductUpdate(BaseModel):
+    """What a client sends to change a product. Fields left out stay as they are."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: ProductName | None = None
+    slug: Slug | None = None
+    description: Annotated[str, Field(max_length=5000)] | None = None
+
+    # Validators do not run for defaults, so this only sees a `null` that was sent.
+    @field_validator("*", mode="before")
+    @classmethod
+    def reject_null(cls, value: object) -> object:
+        if value is None:
+            raise ValueError("Leave the field out instead of sending null")
+        return value
 
 
 class ProductRead(BaseModel):

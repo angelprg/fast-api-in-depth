@@ -8,7 +8,12 @@ from alembic.config import Config
 from fastapi import FastAPI
 from httpx2 import ASGITransport, AsyncClient
 from sqlalchemy import URL, Connection, make_url, text
-from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
+from sqlalchemy.ext.asyncio import (
+    AsyncConnection,
+    AsyncEngine,
+    AsyncSession,
+    create_async_engine,
+)
 
 from shop.config import Settings
 from shop.database import get_session
@@ -60,32 +65,47 @@ async def engine(test_database_url: URL) -> AsyncIterator[AsyncEngine]:
 
 
 @pytest.fixture
-async def session(engine: AsyncEngine) -> AsyncIterator[AsyncSession]:
-    """A session whose changes disappear after the test, even committed ones."""
+async def connection(engine: AsyncEngine) -> AsyncIterator[AsyncConnection]:
+    """A connection whose changes disappear after the test, even committed ones."""
     async with engine.connect() as connection:
         transaction = await connection.begin()
-        # The session works inside the transaction above. Its own commits and
-        # rollbacks only affect a savepoint within it.
-        async with AsyncSession(
-            connection,
-            expire_on_commit=False,
-            join_transaction_mode="create_savepoint",
-        ) as session:
-            yield session
+        yield connection
         await transaction.rollback()
 
 
+def session_on(connection: AsyncConnection) -> AsyncSession:
+    # The session works inside the transaction of the connection. Its own commits and
+    # rollbacks only affect a savepoint within it.
+    return AsyncSession(
+        connection,
+        expire_on_commit=False,
+        join_transaction_mode="create_savepoint",
+    )
+
+
 @pytest.fixture
-def app(session: AsyncSession) -> FastAPI:
-    """The application, using the session of the test."""
+async def session(connection: AsyncConnection) -> AsyncIterator[AsyncSession]:
+    """A session for the test itself."""
+    async with session_on(connection) as session:
+        yield session
+
+
+@pytest.fixture
+def app(connection: AsyncConnection) -> FastAPI:
+    """The application. As in production, each request gets a session of its own."""
+
+    async def get_test_session() -> AsyncIterator[AsyncSession]:
+        async with session_on(connection) as session:
+            yield session
+
     app = create_app(Settings(_env_file=None))
-    app.dependency_overrides[get_session] = lambda: session
+    app.dependency_overrides[get_session] = get_test_session
     return app
 
 
 @pytest.fixture
 async def client(app: FastAPI) -> AsyncIterator[AsyncClient]:
-    """Calls the app in the event loop of the test, so both can share a session."""
+    """Calls the app in the event loop of the test, so both can share a connection."""
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
         yield client
