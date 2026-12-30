@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID, uuid7
 
-from sqlalchemy import ForeignKey, func
+from sqlalchemy import CheckConstraint, ForeignKey, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from shop.database import Base
@@ -37,3 +37,30 @@ class Product(Base):
 
     # Not a column: SQLAlchemy finds the category through the foreign key when asked.
     category: Mapped[Category | None] = relationship(init=False)
+    # A product owns its variants: removing one from this list deletes it.
+    # `passive_deletes` leaves the rows to ON DELETE CASCADE when the product goes.
+    variants: Mapped[list[ProductVariant]] = relationship(
+        init=False,
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="ProductVariant.sku",
+    )
+
+
+class ProductVariant(Base):
+    """What a customer actually buys, such as the red shirt in size M."""
+
+    __tablename__ = "product_variants"
+    __table_args__ = (CheckConstraint("price_minor >= 0", name="price_not_negative"),)
+
+    id: Mapped[UUID] = mapped_column(
+        primary_key=True, init=False, default_factory=uuid7
+    )
+    # Filled in when the variant is added to the `variants` of a product.
+    product_id: Mapped[UUID] = mapped_column(
+        ForeignKey("products.id", ondelete="CASCADE"), init=False
+    )
+    sku: Mapped[str] = mapped_column(unique=True)
+    name: Mapped[str]
+    # In cents. Whole numbers add up exactly, which `float` does not.
+    price_minor: Mapped[int]
