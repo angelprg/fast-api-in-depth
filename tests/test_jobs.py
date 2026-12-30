@@ -15,7 +15,7 @@ async def test_an_event_becomes_a_job(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr("shop.jobs.announce_order", announce)
     broker = InMemoryBroker(await_inplace=True)
-    broker.state.update(sessions=None, messenger=None)
+    broker.state.update(sessions=None, messenger=None, webhooks=None)
     order_id = uuid7()
 
     await JobQueue(broker).publish(OrderPlaced(order_id))

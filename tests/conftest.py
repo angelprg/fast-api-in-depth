@@ -225,6 +225,7 @@ def do_jobs(
     broker = InMemoryBroker(await_inplace=True)
     broker.state.sessions = sessions
     broker.state.messenger = messenger
+    broker.state.webhooks = None
     return partial(publish_saved_events, sessions, JobQueue(broker))
 
 
