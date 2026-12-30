@@ -70,14 +70,14 @@ git switch main && git pull
 
 ## Architecture
 
-The project is an installable Python package named `shop`, in `src/shop`. Uvicorn, a web server, passes each request to a FastAPI application. Docker Compose can start the API together with PostgreSQL. The API can open database sessions, but no endpoint uses them yet. Products can be created, listed and read, and are kept in memory until the API restarts.
+The project is an installable Python package named `shop`, in `src/shop`. Uvicorn, a web server, passes each request to a FastAPI application. Docker Compose can start the API together with PostgreSQL. The product table is defined, but the endpoints do not use it yet. Products can be created, listed and read, and are kept in memory until the API restarts.
 
 | Path | Purpose |
 |---|---|
 | `src/shop/main.py` | Builds the FastAPI application |
 | `src/shop/health.py` | The health endpoint |
 | `src/shop/config.py` | Settings, read from environment variables |
-| `src/shop/database.py` | Gives each request a database session |
+| `src/shop/database.py` | The base of all models, and a database session per request |
 | `src/shop/errors.py` | Turns every error into the same response format |
 | `src/shop/catalog/` | The catalog module: what the store sells |
 | `examples/` | Small scripts that show one idea outside the product |
