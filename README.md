@@ -43,11 +43,12 @@ The pull requests of a topic are stacked: each one starts from the branch before
 
 ## Architecture
 
-The project is an installable Python package named `shop`, in `src/shop`. It runs as one process: Uvicorn, a web server, which passes each request to a FastAPI application. The only endpoint is `GET /health`.
+The project is an installable Python package named `shop`, in `src/shop`. It runs as one process: Uvicorn, a web server, which passes each request to a FastAPI application. Products can be created, listed and read, and are kept in memory until the API restarts.
 
 | Path | Purpose |
 |---|---|
 | `src/shop/main.py` | Builds the FastAPI application |
+| `src/shop/health.py` | The health endpoint |
 | `src/shop/config.py` | Settings, read from environment variables |
 | `src/shop/catalog/` | The catalog module: what the store sells |
 | `tests/` | The test suite, run with pytest |
