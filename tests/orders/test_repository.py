@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from test_order import make_line
 
 from shop.orders.errors import OrderNotFoundError
+from shop.orders.events import OrderPlaced
 from shop.orders.models import Order
 from shop.orders.unit_of_work import UnitOfWork
 from shop.users.models import User
@@ -55,3 +56,23 @@ async def test_a_key_belongs_to_a_customer(session: AsyncSession, order: Order) 
 async def test_an_unknown_order_is_an_error(session: AsyncSession) -> None:
     with pytest.raises(OrderNotFoundError):
         await UnitOfWork(session).orders.get(uuid7())
+
+
+async def test_a_commit_returns_each_event_once(
+    session: AsyncSession, order: Order
+) -> None:
+    uow = UnitOfWork(session)
+    await uow.orders.add(order)
+
+    assert await uow.commit() == [OrderPlaced(order.id)]
+    assert await uow.commit() == []
+
+
+async def test_an_order_from_the_database_has_no_old_events(
+    session: AsyncSession, order: Order
+) -> None:
+    await UnitOfWork(session).orders.add(order)
+    await session.commit()
+    session.expunge_all()
+
+    assert (await UnitOfWork(session).orders.get(order.id)).events == []

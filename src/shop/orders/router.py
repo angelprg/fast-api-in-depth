@@ -1,4 +1,3 @@
-import logging
 from typing import Annotated
 from uuid import UUID
 
@@ -9,13 +8,13 @@ from shop.config import SettingsDep
 from shop.database import SerializableSessionsDep, SessionDep, run_serializable
 from shop.orders import service
 from shop.orders.dependencies import UnitOfWorkDep
-from shop.orders.errors import MessengerError
+from shop.orders.events import Event
+from shop.orders.handlers import announce_order
+from shop.orders.models import Order
 from shop.orders.ports import OrderMessengerDep
 from shop.orders.schemas import OrderRead
 from shop.orders.unit_of_work import UnitOfWork
 from shop.users.dependencies import CurrentUser, StaffOnly
-
-logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 
@@ -35,23 +34,17 @@ async def place_order(
     # would need two at the same time.
     await session.commit()
 
-    async def place(session: AsyncSession) -> service.PlacedOrder:
+    async def place(session: AsyncSession) -> tuple[Order, list[Event]]:
         uow = UnitOfWork(session)
-        placed = await service.place_order(
+        order = await service.place_order(
             uow, user.id, settings.max_open_orders, idempotency_key
         )
-        await uow.commit()
-        return placed
+        return order, await uow.commit()
 
-    order, is_new = await run_serializable(sessions, place)
-    if not is_new:
-        return OrderRead.model_validate(order)
-    try:
-        await messenger.order_placed(service.order_message(order, user.email))
-    except MessengerError:
-        # The order is saved, so the customer must not see an error. The store does not
-        # know about it yet. Step 66 closes this gap.
-        logger.exception("Nobody was told about order %s", order.id)
+    # A repeated request has no events, since nothing has happened.
+    order, events = await run_serializable(sessions, place)
+    for event in events:
+        await announce_order(event, session, messenger)
     return OrderRead.model_validate(order)
 
 

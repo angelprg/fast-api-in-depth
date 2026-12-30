@@ -359,6 +359,7 @@ Then use the "Authorize" button on the same page. The user name is the email add
 | [56: Value objects](https://github.com/angelprg/fast-api-in-depth/pull/56) | `56-value-objects` | `Money` and `Quantity` instead of `int`, in Python and in the database |
 | [57: Aggregates](https://github.com/angelprg/fast-api-in-depth/pull/57) | `57-aggregates` | Moving rules from functions into the objects they protect |
 | [58: Repositories and a unit of work](https://github.com/angelprg/fast-api-in-depth/pull/58) | `58-repositories-and-unit-of-work` | Separating rules from queries, and when that is not worth it |
+| [59: Domain events](https://github.com/angelprg/fast-api-in-depth/pull/59) | `59-domain-events` | Recording what happened, and reacting only after the commit |
 
 ## License
 
