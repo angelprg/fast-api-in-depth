@@ -244,6 +244,7 @@ GitHub Actions runs the same checks and the tests on every pull request, and sta
 | [29: Users and passwords](https://github.com/angelprg/fast-api-in-depth/pull/29) | `29-users-and-passwords` | Password hashing with Argon2, salts, and secrets that stay secret |
 | [30: Module boundaries](https://github.com/angelprg/fast-api-in-depth/pull/30) | `30-module-boundaries` | A modular monolith, public interfaces, and import rules checked in CI |
 | [31: JWT authentication](https://github.com/angelprg/fast-api-in-depth/pull/31) | `31-jwt-authentication` | Signed tokens, the OAuth2 password flow, and a current-user dependency |
+| [32: Refresh token rotation](https://github.com/angelprg/fast-api-in-depth/pull/32) | `32-refresh-token-rotation` | Long sessions that can be revoked, detecting stolen tokens, and a first row lock |
 
 ## License
 
