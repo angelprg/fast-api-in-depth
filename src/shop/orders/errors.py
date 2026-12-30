@@ -1,6 +1,7 @@
 from uuid import UUID
 
 from shop.errors import ConflictError, NotFoundError
+from shop.orders.models import OrderStatus
 
 
 class EmptyCartError(ConflictError):
@@ -11,3 +12,8 @@ class EmptyCartError(ConflictError):
 class OrderNotFoundError(NotFoundError):
     def __init__(self, order_id: UUID) -> None:
         super().__init__(f"There is no order with id {order_id}.")
+
+
+class InvalidTransitionError(ConflictError):
+    def __init__(self, current: OrderStatus, wanted: OrderStatus) -> None:
+        super().__init__(f"The order is {current}, so it cannot become {wanted}.")
