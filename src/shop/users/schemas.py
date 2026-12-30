@@ -4,6 +4,8 @@ from uuid import UUID
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, SecretStr
 
+from shop.users.models import Role
+
 # One spelling per address, so that Ana@example.com cannot register twice.
 type Email = Annotated[EmailStr, AfterValidator(str.lower)]
 
@@ -22,6 +24,7 @@ class UserRead(BaseModel):
 
     id: UUID
     email: str
+    role: Role
     created_at: datetime
 
 
