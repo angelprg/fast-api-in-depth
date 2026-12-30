@@ -217,6 +217,7 @@ GitHub Actions runs the same checks and the tests on every pull request, and sta
 | Pull request | Branch | What it teaches |
 |---|---|---|
 | [18: Categories](https://github.com/angelprg/fast-api-in-depth/pull/18) | `18-categories` | Foreign keys, relationships, and why lazy loading needs await |
+| [19: Product variants](https://github.com/angelprg/fast-api-in-depth/pull/19) | `19-product-variants` | Ownership with cascades, exact prices, and check constraints |
 
 ## License
 
