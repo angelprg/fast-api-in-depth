@@ -19,6 +19,22 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      # A container that GitHub starts before the steps. The tests find it at the
+      # default address in the settings.
+      db:
+        image: postgres:18.7
+        env:
+          POSTGRES_USER: shop
+          POSTGRES_PASSWORD: shop
+          POSTGRES_DB: shop
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready --host=127.0.0.1 --username=shop"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
     steps:
       # Actions are pinned to a commit, because a tag can be moved to other code.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

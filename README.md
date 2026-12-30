@@ -119,7 +119,11 @@ Open <http://127.0.0.1:8000/docs> for the interactive documentation, or call the
 curl http://127.0.0.1:8000/health
 ```
 
-Run the tests:
+Run the tests. They need the database, and use one of their own named `shop_test`:
+
+```bash
+docker compose up --detach --wait db
+```
 
 ```bash
 uv run pytest
@@ -195,6 +199,7 @@ GitHub Actions runs the same checks and the tests on every pull request, and sta
 | [11: Async primer](https://github.com/angelprg/fast-api-in-depth/pull/11) | `11-async-primer` | Coroutines, the event loop, and choosing between `def` and `async def` |
 | [12: Docker Compose and PostgreSQL](https://github.com/angelprg/fast-api-in-depth/pull/12) | `12-compose-postgres` | Services, volumes and health checks, and why started is not the same as ready |
 | [13: The database session](https://github.com/angelprg/fast-api-in-depth/pull/13) | `13-database-session` | Engine, connection pool, session and unit of work, and the application lifespan |
+| [14: Testing with a real database](https://github.com/angelprg/fast-api-in-depth/pull/14) | `14-database-tests` | Isolated, fast tests with transactions and savepoints, and async fixtures |
 
 ## License
 
