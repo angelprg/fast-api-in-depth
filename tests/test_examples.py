@@ -3,6 +3,7 @@ import asyncio
 import async_primer
 import email_clients
 import endpoint_threads
+import task_groups
 from fastapi.testclient import TestClient
 
 
@@ -37,3 +38,13 @@ async def test_threads_and_async_clients_both_send_at_the_same_time() -> None:
     for send in [email_clients.in_a_thread, email_clients.with_an_async_client]:
         # One after the other, four emails would take at least 0.4 seconds.
         assert await email_clients.measure(send, emails=4, delay=0.1) < 0.3
+
+
+async def test_only_a_task_group_stops_the_others_when_one_fails() -> None:
+    gathered: list[str] = []
+    grouped: list[str] = []
+    await task_groups.with_gather(gathered)
+    await task_groups.with_task_group(grouped)
+
+    assert gathered == ["we handle the error of A", "B finishes"]
+    assert grouped == ["B is cancelled", "we handle the error of A"]
