@@ -49,6 +49,7 @@ The project is an installable Python package named `shop`, in `src/shop`. It run
 |---|---|
 | `src/shop/main.py` | The FastAPI application |
 | `tests/` | The test suite, run with pytest |
+| `.github/workflows/ci.yml` | The checks GitHub runs on every pull request |
 | `pyproject.toml` | Project metadata, dependencies, and build and tool settings |
 | `uv.lock` | The exact version of every dependency |
 | `.python-version` | The Python version uv uses for this project |
@@ -108,6 +109,8 @@ Check the types:
 ```bash
 uv run mypy
 ```
+
+GitHub Actions runs the same checks and the tests on every pull request. The steps are in [`ci.yml`](.github/workflows/ci.yml).
 
 ## Tutorial index
 
