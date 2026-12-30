@@ -12,11 +12,12 @@ from httpx2 import ASGITransport, AsyncClient
 from mail_server import MailServer
 from pydantic import RedisDsn
 from redis.asyncio import Redis
-from sqlalchemy import URL, Connection, event, make_url, text
+from sqlalchemy import URL, Connection, delete, event, make_url, text
 from sqlalchemy.ext.asyncio import (
     AsyncConnection,
     AsyncEngine,
     AsyncSession,
+    async_sessionmaker,
     create_async_engine,
 )
 from taskiq import InMemoryBroker
@@ -26,6 +27,7 @@ from shop.config import Settings
 from shop.database import SessionFactory, get_serializable_sessions, get_sessions
 from shop.inventory.models import StockItem
 from shop.main import create_app
+from shop.notifications.models import SentEmail
 from shop.orders.errors import MessengerError
 from shop.orders.ports import MessageLine, OrderMessage
 from shop.users.dependencies import require_staff
@@ -102,6 +104,14 @@ async def session(connection: AsyncConnection) -> AsyncIterator[AsyncSession]:
     """A session for the test itself."""
     async with session_on(connection) as session:
         yield session
+
+
+@pytest.fixture
+async def email_sessions(engine: AsyncEngine) -> AsyncIterator[SessionFactory]:
+    """Real connections, because both emails need one at the same time."""
+    yield async_sessionmaker(engine)
+    async with engine.begin() as connection:
+        await connection.execute(delete(SentEmail))
 
 
 @pytest.fixture
