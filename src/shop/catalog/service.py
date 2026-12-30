@@ -1,4 +1,4 @@
-"""What can be done with products. Knows the database, but nothing about HTTP.
+"""What can be done with the catalog. Knows the database, but nothing about HTTP.
 
 These functions flush, so that errors appear here, but never commit. The caller
 decides when the whole piece of work is complete.
@@ -12,27 +12,65 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from shop.catalog.errors import ProductNotFoundError, SlugTakenError
-from shop.catalog.models import Product
-from shop.catalog.schemas import ProductCreate, ProductUpdate
+from shop.catalog.errors import (
+    CategoryInUseError,
+    CategoryNotFoundError,
+    ProductNotFoundError,
+    SlugTakenError,
+    UnknownCategoryError,
+)
+from shop.catalog.models import Category, Product
+from shop.catalog.schemas import CategoryCreate, ProductCreate, ProductUpdate
+from shop.errors import ShopError
 
 
 @contextmanager
-def slug_must_be_free(slug: str) -> Iterator[None]:
-    """Turn the database error for a duplicate slug into one of our own."""
+def constraint_errors(errors: dict[str, ShopError]) -> Iterator[None]:
+    """Turn the violation of a named constraint into one of our own errors."""
     try:
         yield
     except IntegrityError as error:
-        if "uq_products_slug" in str(error.orig):
-            raise SlugTakenError(slug) from error
+        for constraint, shop_error in errors.items():
+            if f'"{constraint}"' in str(error.orig):
+                raise shop_error from error
         raise
+
+
+async def create_category(session: AsyncSession, data: CategoryCreate) -> Category:
+    category = Category(**data.model_dump())
+    session.add(category)
+    with constraint_errors({"uq_categories_slug": SlugTakenError(category.slug)}):
+        await session.flush()
+    return category
+
+
+async def list_categories(session: AsyncSession) -> Sequence[Category]:
+    return (await session.scalars(select(Category).order_by(Category.name))).all()
+
+
+async def delete_category(session: AsyncSession, category_id: UUID) -> None:
+    category = await session.get(Category, category_id)
+    if category is None:
+        raise CategoryNotFoundError(category_id)
+    await session.delete(category)
+    with constraint_errors({"fk_products_category_id": CategoryInUseError()}):
+        await session.flush()
+
+
+async def flush_product(session: AsyncSession, product: Product) -> None:
+    with constraint_errors(
+        {
+            "uq_products_slug": SlugTakenError(product.slug),
+            "fk_products_category_id": UnknownCategoryError(product.category_id),
+        }
+    ):
+        await session.flush()
 
 
 async def create_product(session: AsyncSession, data: ProductCreate) -> Product:
     product = Product(**data.model_dump())
     session.add(product)
-    with slug_must_be_free(product.slug):
-        await session.flush()
+    await flush_product(session, product)
     return product
 
 
@@ -55,8 +93,7 @@ async def update_product(
     # `exclude_unset` keeps only what the client sent, so other fields stay as they are.
     for field, value in data.model_dump(exclude_unset=True).items():
         setattr(product, field, value)
-    with slug_must_be_free(product.slug):
-        await session.flush()
+    await flush_product(session, product)
 
 
 async def delete_product(session: AsyncSession, product: Product) -> None:

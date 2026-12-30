@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from shop.errors import ConflictError, NotFoundError
+from shop.errors import ConflictError, NotFoundError, ShopError
 
 
 class ProductNotFoundError(NotFoundError):
@@ -10,4 +10,21 @@ class ProductNotFoundError(NotFoundError):
 
 class SlugTakenError(ConflictError):
     def __init__(self, slug: str) -> None:
-        super().__init__(f"Another product already uses the slug '{slug}'.")
+        super().__init__(f"The slug '{slug}' is already in use.")
+
+
+class CategoryNotFoundError(NotFoundError):
+    def __init__(self, category_id: UUID) -> None:
+        super().__init__(f"There is no category with id {category_id}.")
+
+
+class UnknownCategoryError(ShopError):
+    """The request itself exists, but names a category that does not."""
+
+    def __init__(self, category_id: UUID | None) -> None:
+        super().__init__(f"There is no category with id {category_id}.")
+
+
+class CategoryInUseError(ConflictError):
+    def __init__(self) -> None:
+        super().__init__("The category still has products.")

@@ -5,7 +5,8 @@ from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from shop import health
-from shop.catalog.router import router as catalog_router
+from shop.catalog.router import category_router
+from shop.catalog.router import router as product_router
 from shop.config import Settings
 from shop.errors import PROBLEM_RESPONSES, add_error_handlers
 
@@ -35,6 +36,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     add_error_handlers(app)
     app.include_router(health.router)
-    app.include_router(catalog_router)
+    app.include_router(category_router)
+    app.include_router(product_router)
 
     return app
