@@ -6,12 +6,44 @@ from datetime import datetime
 from typing import Annotated, ClassVar
 
 from fastapi import Depends, Request
-from sqlalchemy import DateTime, MetaData
+from sqlalchemy import DateTime, Dialect, Integer, MetaData, TypeDecorator
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import DeclarativeBase, MappedAsDataclass
 
 from shop.errors import BusyError, ShopError
+from shop.values import Money, Quantity
+
+
+class MoneyColumn(TypeDecorator[Money]):
+    """An integer in the database, and `Money` in Python."""
+
+    impl = Integer
+    # The conversion never changes, so SQLAlchemy may reuse queries that contain it.
+    cache_ok = True
+
+    def process_bind_param(self, value: Money | None, dialect: Dialect) -> int | None:
+        return None if value is None else value.minor
+
+    def process_result_value(self, value: int | None, dialect: Dialect) -> Money | None:
+        return None if value is None else Money(value)
+
+
+class QuantityColumn(TypeDecorator[Quantity]):
+    """An integer in the database, and `Quantity` in Python."""
+
+    impl = Integer
+    cache_ok = True
+
+    def process_bind_param(
+        self, value: Quantity | None, dialect: Dialect
+    ) -> int | None:
+        return None if value is None else value.pieces
+
+    def process_result_value(
+        self, value: int | None, dialect: Dialect
+    ) -> Quantity | None:
+        return None if value is None else Quantity(value)
 
 
 class Base(MappedAsDataclass, DeclarativeBase, kw_only=True, eq=False):
@@ -31,8 +63,12 @@ class Base(MappedAsDataclass, DeclarativeBase, kw_only=True, eq=False):
             "ck": "ck_%(table_name)s_%(constraint_name)s",
         }
     )
-    # Every datetime column stores a moment in time, not a local clock reading.
-    type_annotation_map: ClassVar = {datetime: DateTime(timezone=True)}
+    type_annotation_map: ClassVar = {
+        # Every datetime column stores a moment in time, not a local clock reading.
+        datetime: DateTime(timezone=True),
+        Money: MoneyColumn(),
+        Quantity: QuantityColumn(),
+    }
 
 
 @contextmanager
