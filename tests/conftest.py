@@ -1,13 +1,13 @@
 """Fixtures for tests that use PostgreSQL. pytest makes them available to every test."""
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 
 import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi import FastAPI
 from httpx2 import ASGITransport, AsyncClient
-from sqlalchemy import URL, Connection, make_url, text
+from sqlalchemy import URL, Connection, event, make_url, text
 from sqlalchemy.ext.asyncio import (
     AsyncConnection,
     AsyncEngine,
@@ -109,3 +109,21 @@ async def client(app: FastAPI) -> AsyncIterator[AsyncClient]:
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
         yield client
+
+
+@pytest.fixture
+def queries(engine: AsyncEngine) -> Iterator[list[str]]:
+    """Every SQL statement sent so far. Call `queries.clear()` to start counting."""
+    statements: list[str] = []
+
+    def record(
+        connection: Connection, cursor: object, statement: str, *rest: object
+    ) -> None:
+        # Savepoints come from the test setup, not from the application.
+        if "SAVEPOINT" not in statement:
+            statements.append(statement)
+
+    # Events belong to the synchronous engine inside the async one.
+    event.listen(engine.sync_engine, "before_cursor_execute", record)
+    yield statements
+    event.remove(engine.sync_engine, "before_cursor_execute", record)
