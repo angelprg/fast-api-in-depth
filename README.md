@@ -314,6 +314,7 @@ Then use the "Authorize" button on the same page. The user name is the email add
 | [38: The cart](https://github.com/angelprg/fast-api-in-depth/pull/38) | `38-cart` | Upserts with `ON CONFLICT`, composite keys, and combining modules without extra queries |
 | [39: Placing an order](https://github.com/angelprg/fast-api-in-depth/pull/39) | `39-place-order` | One transaction across several modules, copies on purpose, and who owns an order |
 | [40: The life of an order](https://github.com/angelprg/fast-api-in-depth/pull/40) | `40-order-lifecycle` | A small state machine, and what each change does to the stock |
+| [41: Telling the store by email](https://github.com/angelprg/fast-api-in-depth/pull/41) | `41-order-email` | Ports and adapters with `Protocol`, and what to do first: send or commit |
 
 ## License
 
