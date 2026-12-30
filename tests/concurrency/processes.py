@@ -59,3 +59,10 @@ def running_worker(environment: Mapping[str, str]) -> Iterator[subprocess.Popen[
     options = ["worker", "shop.jobs:create_broker", "--workers", "1"]
     with running("taskiq", *options, environment=environment) as process:
         yield process
+
+
+@contextmanager
+def running_scheduler(environment: Mapping[str, str]) -> Iterator[None]:
+    options = ["scheduler", "shop.jobs:create_scheduler", "--update-interval", "1"]
+    with running("taskiq", *options, environment=environment):
+        yield
