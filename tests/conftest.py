@@ -29,6 +29,7 @@ from shop.inventory.models import StockItem
 from shop.jobs import JobQueue
 from shop.main import create_app
 from shop.media.formats import ImageFormat
+from shop.media.ports import UploadForm
 from shop.notifications.models import SentEmail
 from shop.orders.outbox import publish_saved_events
 from shop.orders.ports import MessageLine, OrderMessage
@@ -194,10 +195,13 @@ class FakeImageStorage:
     """Fulfils the port `ImageStorage` with a dictionary."""
 
     def __init__(self) -> None:
-        self.files: dict[str, tuple[bytes, ImageFormat]] = {}
+        self.files: dict[str, bytes] = {}
 
-    async def save(self, key: str, data: bytes, image_format: ImageFormat) -> None:
-        self.files[key] = (data, image_format)
+    async def permit_upload(self, key: str, image_format: ImageFormat) -> UploadForm:
+        return UploadForm("https://images.example.com", {"key": key})
+
+    async def first_bytes(self, key: str) -> bytes | None:
+        return self.files.get(key)
 
     async def delete(self, key: str) -> None:
         del self.files[key]
