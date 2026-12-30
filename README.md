@@ -47,7 +47,8 @@ The project is an installable Python package named `shop`, in `src/shop`. It run
 
 | Path | Purpose |
 |---|---|
-| `src/shop/main.py` | The FastAPI application |
+| `src/shop/main.py` | Builds the FastAPI application |
+| `src/shop/config.py` | Settings, read from environment variables |
 | `tests/` | The test suite, run with pytest |
 | `.github/workflows/ci.yml` | The checks GitHub runs on every pull request |
 | `pyproject.toml` | Project metadata, dependencies, and build and tool settings |
@@ -75,7 +76,7 @@ uv sync
 Start the API. `--reload` restarts it whenever a file changes:
 
 ```bash
-uv run uvicorn shop.main:app --reload
+uv run uvicorn --factory shop.main:create_app --reload
 ```
 
 Open <http://127.0.0.1:8000/docs> for the interactive documentation, or call the API from another terminal:
@@ -89,6 +90,16 @@ Run the tests:
 ```bash
 uv run pytest
 ```
+
+### Changing the settings
+
+Every setting has a default, so this is optional. Settings come from environment variables that start with `SHOP_`, or from a `.env` file:
+
+```bash
+cp .env.example .env
+```
+
+[`.env.example`](.env.example) lists and explains all of them. Restart the API after a change.
 
 ### Checking the code
 
