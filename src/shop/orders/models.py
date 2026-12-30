@@ -144,6 +144,8 @@ class OutboxEntry(Base):
         primary_key=True, init=False, default_factory=uuid7
     )
     event: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    # Where it comes from, such as the id of the request. Only for the log.
+    context: Mapped[dict[str, str]] = mapped_column(JSONB, server_default="{}")
     created_at: Mapped[datetime] = mapped_column(init=False, server_default=func.now())
 
 
