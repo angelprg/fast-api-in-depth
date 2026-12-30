@@ -219,6 +219,7 @@ GitHub Actions runs the same checks and the tests on every pull request, and sta
 | [18: Categories](https://github.com/angelprg/fast-api-in-depth/pull/18) | `18-categories` | Foreign keys, relationships, and why lazy loading needs await |
 | [19: Product variants](https://github.com/angelprg/fast-api-in-depth/pull/19) | `19-product-variants` | Ownership with cascades, exact prices, and check constraints |
 | [20: The N+1 problem](https://github.com/angelprg/fast-api-in-depth/pull/20) | `20-n-plus-one-problem` | **Problem:** a listing that sends more queries the longer it gets |
+| [21: Loading strategies](https://github.com/angelprg/fast-api-in-depth/pull/21) | `21-loading-strategies` | `joinedload`, `selectinload`, and making lazy loading an error |
 
 ## License
 
