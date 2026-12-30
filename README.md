@@ -338,6 +338,12 @@ Then use the "Authorize" button on the same page. The user name is the email add
 | [46: Running out of connections](https://github.com/angelprg/fast-api-in-depth/pull/46) | `46-pool-exhaustion` | **Problem:** an open transaction keeps its connection while the code waits for something else |
 | [47: Connection pools and short transactions](https://github.com/angelprg/fast-api-in-depth/pull/47) | `47-connection-pools` | Releasing connections early, and why a larger pool can be slower |
 
+### 7. Consistency
+
+| Pull request | Branch | What it teaches |
+|---|---|---|
+| [48: Selling the same piece twice](https://github.com/angelprg/fast-api-in-depth/pull/48) | `48-overselling` | **Problem:** a race under `READ COMMITTED`, reproduced reliably |
+
 ## License
 
 [MIT](LICENSE)
