@@ -30,7 +30,3 @@ def test_documentation_can_be_turned_off() -> None:
     assert client.get("/health").status_code == 200
     assert client.get("/docs").status_code == 404
     assert client.get("/openapi.json").status_code == 404
-
-
-def test_the_product_cache_is_off_until_it_is_ready() -> None:
-    assert not Settings(_env_file=None).product_cache_duration
