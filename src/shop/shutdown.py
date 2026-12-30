@@ -1,5 +1,6 @@
 import asyncio
 import signal
+import threading
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from types import FrameType
@@ -16,6 +17,12 @@ def when_asked_to_stop(callback: Callable[[], None]) -> Iterator[None]:
     all connections are closed, and those that never end by themselves need to know that
     it is time to go.
     """
+    # Python only allows this in the main thread. FastAPI's test client runs the
+    # application in another one, and nobody will stop it with a signal there.
+    if threading.current_thread() is not threading.main_thread():
+        yield
+        return
+
     loop = asyncio.get_running_loop()
     before = {number: signal.getsignal(number) for number in STOP_SIGNALS}
 
