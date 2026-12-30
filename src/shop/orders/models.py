@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from datetime import datetime
 from enum import StrEnum
 from uuid import UUID, uuid7
@@ -6,6 +7,7 @@ from sqlalchemy import CheckConstraint, Enum, ForeignKey, Index, UniqueConstrain
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from shop.database import Base
+from shop.orders.errors import EmptyCartError, InvalidTransitionError
 from shop.values import Money, Quantity
 
 
@@ -15,7 +17,21 @@ class OrderStatus(StrEnum):
     CANCELLED = "cancelled"
 
 
+# From each status, the ones that may follow. An empty set is the end of the road.
+TRANSITIONS: dict[OrderStatus, frozenset[OrderStatus]] = {
+    OrderStatus.PENDING: frozenset({OrderStatus.CONFIRMED, OrderStatus.CANCELLED}),
+    OrderStatus.CONFIRMED: frozenset(),
+    OrderStatus.CANCELLED: frozenset(),
+}
+
+
 class Order(Base):
+    """An aggregate: the order and its lines are loaded, changed and saved together.
+
+    Code outside this class calls its methods, and does not touch the lines or the
+    status itself. The rules of an order are all in here.
+    """
+
     __tablename__ = "orders"
     __table_args__ = (
         Index(None, "user_id", "id"),
@@ -48,6 +64,34 @@ class Order(Base):
     lines: Mapped[list[OrderLine]] = relationship(
         default_factory=list, order_by="OrderLine.sku", lazy="raise"
     )
+
+    @classmethod
+    def place(
+        cls,
+        user_id: UUID,
+        lines: list[OrderLine],
+        idempotency_key: str | None = None,
+    ) -> Order:
+        if not lines:
+            raise EmptyCartError
+        return cls(user_id=user_id, idempotency_key=idempotency_key, lines=lines)
+
+    def confirm(self) -> None:
+        """The store accepts the order."""
+        self._become(OrderStatus.CONFIRMED)
+
+    def cancel(self) -> None:
+        """The store rejects the order."""
+        self._become(OrderStatus.CANCELLED)
+
+    def _become(self, wanted: OrderStatus) -> None:
+        if wanted not in TRANSITIONS[self.status]:
+            raise InvalidTransitionError(self.status, wanted)
+        self.status = wanted
+
+    @property
+    def quantities(self) -> Mapping[UUID, int]:
+        return {line.variant_id: line.quantity.pieces for line in self.lines}
 
     @property
     def total(self) -> Money:
