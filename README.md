@@ -241,7 +241,7 @@ GitHub Actions runs the same checks and the tests on every pull request, and sta
 
 ### Measuring under load
 
-[Locust](https://locust.io) simulates many customers at the same time. `load_tests/customers.py` defines two kinds: a `Visitor` looks at products, and a `Buyer` places orders. Buyers need a variant with plenty of stock, whose id is in the variable `VARIANT`. This simulates 20 visitors for 15 seconds:
+[Locust](https://locust.io) simulates many customers at the same time. `load_tests/customers.py` defines two kinds: a `Visitor` looks at products, and a `Buyer` places orders. Buyers need a variant with plenty of stock, whose id is in the variable `VARIANT`, and an API that was started with `SHOP_MAX_OPEN_ORDERS=1000000`. This simulates 20 visitors for 15 seconds:
 
 ```bash
 uv run locust --locustfile load_tests/customers.py --headless --users 20 --spawn-rate 50 --run-time 15s --host http://127.0.0.1:8000 --only-summary Visitor

@@ -3,6 +3,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, status
 
+from shop.config import SettingsDep
 from shop.database import SessionDep
 from shop.orders import service
 from shop.orders.errors import MessengerError
@@ -18,9 +19,12 @@ router = APIRouter(prefix="/orders", tags=["orders"])
 # There is no body: the order consists of what is in the cart.
 @router.post("", status_code=status.HTTP_201_CREATED)
 async def place_order(
-    user: CurrentUser, session: SessionDep, messenger: OrderMessengerDep
+    user: CurrentUser,
+    session: SessionDep,
+    messenger: OrderMessengerDep,
+    settings: SettingsDep,
 ) -> OrderRead:
-    order = await service.place_order(session, user.id)
+    order = await service.place_order(session, user.id, settings.max_open_orders)
     # Ends the transaction, and returns the connection to the pool.
     await session.commit()
     try:

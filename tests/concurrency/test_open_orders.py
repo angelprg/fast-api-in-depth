@@ -10,6 +10,9 @@ from shop.catalog.models import ProductVariant
 from shop.inventory.models import StockItem
 from shop.orders import service
 
+# The default of the setting `max_open_orders`.
+LIMIT = 3
+
 
 @pytest.mark.xfail(strict=True, reason="Both count two orders. Step 53 fixes this.")
 async def test_two_simultaneous_orders_respect_the_limit(
@@ -22,14 +25,14 @@ async def test_two_simultaneous_orders_respect_the_limit(
     (await session.get_one(StockItem, shirt.id)).on_hand = 10
     await session.commit()
     item = {"variant_id": str(shirt.id)}
-    for _ in range(service.MAX_OPEN_ORDERS - 1):
+    for _ in range(LIMIT - 1):
         await client.post("/cart/items", json=item, headers=customer)
         await client.post("/orders", headers=customer)
 
     # There is room for one more. The customer sends two, from two devices.
     await client.post("/cart/items", json=item, headers=customer)
     user = (await client.get("/users/me", headers=customer)).json()
-    await service.place_order(session, UUID(user["id"]))
+    await service.place_order(session, UUID(user["id"]), LIMIT)
     second = asyncio.create_task(client.post("/orders", headers=customer))
     await until_somebody_waits_for_a_lock(engine)
     await session.commit()

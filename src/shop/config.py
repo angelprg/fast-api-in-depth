@@ -3,7 +3,14 @@ from datetime import timedelta
 from typing import Annotated
 
 from fastapi import Depends, Request
-from pydantic import EmailStr, Field, PostgresDsn, RedisDsn, SecretStr
+from pydantic import (
+    EmailStr,
+    Field,
+    PositiveInt,
+    PostgresDsn,
+    RedisDsn,
+    SecretStr,
+)
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -39,6 +46,9 @@ class Settings(BaseSettings):
     mail_from: EmailStr = "shop@example.com"
     # Where the store receives its orders.
     store_email: EmailStr = "orders@example.com"
+    # Orders of one customer that the store has not decided about. Each of them keeps
+    # pieces from everybody else. Load tests raise this limit.
+    max_open_orders: PositiveInt = 3
     # Whoever knows this can log in as anybody. A fixed default would be public, in
     # this file. A random one is safe, but every restart logs everybody out.
     jwt_secret: Annotated[SecretStr, Field(min_length=32)] = Field(

@@ -25,28 +25,26 @@ TRANSITIONS: dict[OrderStatus, frozenset[OrderStatus]] = {
 }
 
 
-# Reserved pieces are not available to others, so nobody may block too many of them.
-MAX_OPEN_ORDERS = 3
-
-
-async def check_open_orders(session: AsyncSession, user_id: UUID) -> None:
+async def check_open_orders(session: AsyncSession, user_id: UUID, limit: int) -> None:
     """Not safe yet when a customer places two orders at once. See step 53."""
     query = (
         select(func.count())
         .select_from(Order)
         .where(Order.user_id == user_id, Order.status == OrderStatus.PENDING)
     )
-    if (await session.scalar(query) or 0) >= MAX_OPEN_ORDERS:
-        raise TooManyOpenOrdersError(MAX_OPEN_ORDERS)
+    if (await session.scalar(query) or 0) >= limit:
+        raise TooManyOpenOrdersError(limit)
 
 
-async def place_order(session: AsyncSession, user_id: UUID) -> Order:
+async def place_order(
+    session: AsyncSession, user_id: UUID, max_open_orders: int
+) -> Order:
     """Turn the cart into an order. All of it succeeds, or nothing happens.
 
     Every step uses the same session, and so the same transaction. If one of them
     fails, nobody commits, and PostgreSQL discards the others.
     """
-    await check_open_orders(session, user_id)
+    await check_open_orders(session, user_id, max_open_orders)
     quantities = await cart_contents(session, user_id)
     if not quantities:
         raise EmptyCartError
