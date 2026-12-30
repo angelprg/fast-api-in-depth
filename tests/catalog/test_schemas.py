@@ -1,11 +1,10 @@
 from dataclasses import dataclass
-from datetime import UTC, datetime
 from uuid import UUID
 
 import pytest
 from pydantic import ValidationError
 
-from shop.catalog.schemas import ProductCreate, ProductRead
+from shop.catalog.schemas import CategoryRead, ProductCreate
 
 
 def test_surrounding_spaces_are_removed_from_the_name() -> None:
@@ -33,27 +32,21 @@ def test_every_problem_is_reported_at_once() -> None:
 
 def test_reading_an_object_leaves_out_fields_that_are_not_declared() -> None:
     @dataclass
-    class StoredProduct:
+    class StoredCategory:
         id: UUID
         name: str
         slug: str
-        description: str
-        created_at: datetime
-        purchase_cost: int
+        internal_note: str
 
-    stored = StoredProduct(
+    stored = StoredCategory(
         id=UUID("019438a0-0000-7000-8000-000000000001"),
-        name="Red shirt",
-        slug="red-shirt",
-        description="",
-        created_at=datetime(2026, 1, 1, tzinfo=UTC),
-        purchase_cost=450,
+        name="Shirts",
+        slug="shirts",
+        internal_note="Order more in spring",
     )
 
-    assert ProductRead.model_validate(stored).model_dump(mode="json") == {
+    assert CategoryRead.model_validate(stored).model_dump(mode="json") == {
         "id": "019438a0-0000-7000-8000-000000000001",
-        "name": "Red shirt",
-        "slug": "red-shirt",
-        "description": "",
-        "created_at": "2026-01-01T00:00:00Z",
+        "name": "Shirts",
+        "slug": "shirts",
     }
