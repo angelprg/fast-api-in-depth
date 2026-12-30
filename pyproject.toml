@@ -5,6 +5,7 @@ description = "A product catalog API that doubles as an in-depth FastAPI tutoria
 requires-python = ">=3.14"
 license = "MIT"
 dependencies = [
+    "alembic>=1.20.1",
     "asyncpg>=0.32.0",
     "fastapi>=0.170.4",
     "pydantic-settings>=2.16.4",
@@ -37,7 +38,7 @@ extend-select = [
 ]
 
 [tool.mypy]
-files = ["src", "tests", "examples"]
+files = ["src", "tests", "examples", "migrations"]
 mypy_path = "examples"
 strict = true
 # Teaches mypy about constructor arguments that Pydantic adds, such as `_env_file`.
@@ -53,3 +54,19 @@ anyio_mode = "auto"
 strict = true
 # A deprecation warning is the first sign that an upgrade will break something.
 filterwarnings = ["error"]
+
+[tool.alembic]
+script_location = "%(here)s/migrations"
+
+# Format every new migration, so that generated code passes our own checks.
+[[tool.alembic.post_write_hooks]]
+name = "ruff check"
+type = "module"
+module = "ruff"
+options = "check --fix --quiet REVISION_SCRIPT_FILENAME"
+
+[[tool.alembic.post_write_hooks]]
+name = "ruff format"
+type = "module"
+module = "ruff"
+options = "format --quiet REVISION_SCRIPT_FILENAME"
