@@ -48,6 +48,7 @@ async def test_only_staff_can_change_the_shop(
             variant_id=uuid7(),
             category_id=uuid7(),
             order_id=uuid7(),
+            image_id=uuid7(),
         )
         anonymous = await client.request(method, url, json={})
         as_customer = await client.request(method, url, json={}, headers=customer)
