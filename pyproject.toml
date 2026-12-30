@@ -9,7 +9,7 @@ dependencies = [
     "aiosmtplib>=5.1.5",
     "alembic>=1.20.1",
     "asyncpg>=0.32.0",
-    "fastapi>=0.170.4",
+    "fastapi[opentelemetry]>=0.170.4",
     "httpx2>=2.18.4",
     "pwdlib[argon2]>=0.4.2",
     "pydantic-settings>=2.16.4",
@@ -96,7 +96,7 @@ name = "Layers of the application"
 type = "layers"
 layers = [
     "shop.main | shop.relay | shop.retry_failed_jobs",
-    "shop.request_log",
+    "shop.request_log | shop.backlog",
     # Puts jobs into the queue, and does them in the workers.
     "shop.jobs",
     "shop.models",
@@ -106,7 +106,7 @@ layers = [
     "shop.catalog | shop.inventory",
     "shop.users",
     "shop.database : shop.pagination : shop.errors : shop.retries : shop.values",
-    "shop.logs",
+    "shop.logs | shop.telemetry",
     "shop.config",
 ]
 

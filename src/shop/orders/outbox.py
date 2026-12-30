@@ -7,7 +7,7 @@ import logging
 from collections.abc import Iterable
 
 from pydantic import TypeAdapter
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from shop.database import SessionFactory
@@ -30,6 +30,13 @@ def save_events(session: AsyncSession, events: Iterable[Event]) -> None:
         )
         for event in events
     )
+
+
+async def age_of_oldest_event(session: AsyncSession) -> float:
+    """Return seconds. If this grows, nobody is passing on the events."""
+    # The clock of the database, because it has also written `created_at`.
+    age = func.extract("epoch", func.now() - func.min(OutboxEntry.created_at))
+    return float(await session.scalar(select(func.coalesce(age, 0))) or 0)
 
 
 async def publish_saved_events(

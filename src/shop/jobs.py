@@ -30,6 +30,7 @@ from shop.orders.events import Event, OrderPlaced
 from shop.orders.expiry import cancel_expired_orders
 from shop.orders.handlers import announce_order
 from shop.retries import RUNS_REGULARLY, JobContext, Retries
+from shop.telemetry import JobMetrics, start_telemetry
 
 logger = logging.getLogger(__name__)
 
@@ -133,7 +134,9 @@ def create_broker(settings: Settings | None = None) -> AsyncBroker:
         unacknowledged_lock_timeout=10,
     )
     schedules = create_schedules(config)
-    broker.add_middlewares(JobContext(), Retries(schedules, config.job_retry_delay))
+    broker.add_middlewares(
+        JobContext(), JobMetrics(), Retries(schedules, config.job_retry_delay)
+    )
     JobQueue(broker)
 
     # Only workers call these two.
@@ -141,6 +144,7 @@ def create_broker(settings: Settings | None = None) -> AsyncBroker:
     async def start(state: TaskiqState) -> None:
         # Taskiq works in a child process. On Linux, that one has no log until here.
         configure_logging(config)
+        start_telemetry(config, "worker")
         state.settings = config
         state.engine = create_engine(config)
         state.sessions = create_sessions(state.engine)

@@ -2,7 +2,7 @@
 
 All 85 planned steps of the tutorial, in the order they are merged. One step is one pull request. The [README](README.md#tutorial-index) lists the steps that already have a PR, and the [design document](docs/fastapi-catalog-tutorial-design.md) explains the decisions behind the plan.
 
-**Progress:** steps 01 to 36 are merged, and steps 37 to 73 are open. There are 85 in total.
+**Progress:** steps 01 to 36 are merged, and steps 37 to 74 are open. There are 85 in total.
 
 How to read the tables:
 
@@ -139,7 +139,7 @@ How to read the tables:
 | # | Branch | Main concept | What gets built | Needs |
 |---|---|---|---|---|
 | 73 | `73-structured-logging` | Context variables and request IDs | JSON logs that link a request to its jobs | 67 |
-| 74 | `74-metrics` | Counters, histograms and labels | Metrics endpoint and a dashboard | 73 |
+| 74 | `74-metrics` | Counters, histograms and labels | Measurements of requests, jobs and waiting work, and a dashboard | 73 |
 | 75 | `75-tracing` | Spans and context passed between processes | One trace from request to outbox to worker | 74 |
 
 ## 12. Scalability

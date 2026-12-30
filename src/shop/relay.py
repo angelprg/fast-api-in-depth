@@ -8,14 +8,16 @@ import logging
 
 from redis.asyncio import Redis
 
+from shop.backlog import Backlog, EventCounter
 from shop.config import Settings
-from shop.database import create_engine, create_sessions
+from shop.database import SessionFactory, create_engine, create_sessions
 from shop.jobs import JobQueue, create_broker
 from shop.logs import configure_logging
 from shop.orders.events import Event
 from shop.orders.live import LiveUpdates
 from shop.orders.outbox import publish_saved_events
 from shop.orders.ports import EventPublisher
+from shop.telemetry import start_telemetry
 
 logger = logging.getLogger(__name__)
 
@@ -38,7 +40,15 @@ async def run(settings: Settings) -> None:
     redis = Redis.from_url(
         str(settings.redis_url), socket_connect_timeout=1, socket_timeout=1
     )
-    everybody = Everybody(LiveUpdates(redis), JobQueue(create_broker(settings)))
+    everybody = Everybody(
+        LiveUpdates(redis), JobQueue(create_broker(settings)), EventCounter()
+    )
+    async with asyncio.TaskGroup() as tasks:
+        tasks.create_task(Backlog(sessions, redis).keep_measuring())
+        tasks.create_task(keep_publishing(sessions, everybody))
+
+
+async def keep_publishing(sessions: SessionFactory, everybody: Everybody) -> None:
     while True:
         try:
             count = await publish_saved_events(sessions, everybody)
@@ -53,4 +63,5 @@ async def run(settings: Settings) -> None:
 if __name__ == "__main__":
     settings = Settings()
     configure_logging(settings)
+    start_telemetry(settings, "relay")
     asyncio.run(run(settings))

@@ -1,0 +1,25 @@
+# Adds a monitoring system. It is large, so the shop also runs without it. Compose merges
+# this file with the main one if both are named:
+#
+#     export COMPOSE_FILE=compose.yaml:compose.monitoring.yaml
+services:
+  api:
+    environment: &telemetry
+      SHOP_OTLP_URL: http://monitoring:4318
+
+  worker:
+    environment: *telemetry
+
+  relay:
+    environment: *telemetry
+
+  # A collector that receives everything, Prometheus for numbers, Tempo for traces, Loki
+  # for logs, and Grafana to look at them. All in one container, for development only.
+  monitoring:
+    image: grafana/otel-lgtm:0.44.0
+    ports:
+      - "127.0.0.1:3001:3000"
+      - "127.0.0.1:4318:4318"
+    volumes:
+      - ./monitoring/provider.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/shop.yaml:ro
+      - ./monitoring/dashboard.json:/shop/dashboard.json:ro
