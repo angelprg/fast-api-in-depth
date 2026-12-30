@@ -441,6 +441,7 @@ Then use the "Authorize" button on the same page. The user name is the email add
 | Pull request | Branch | What it teaches |
 |---|---|---|
 | [73: Structured logging](https://github.com/angelprg/fast-api-in-depth/pull/73) | `73-structured-logging` | Context variables, a pure ASGI middleware, and one id from the request to its jobs |
+| [74: Metrics](https://github.com/angelprg/fast-api-in-depth/pull/74) | `74-metrics` | Counters, gauges and histograms with OpenTelemetry, and a dashboard in Grafana |
 
 ## License
 
