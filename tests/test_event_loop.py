@@ -4,7 +4,6 @@ import asyncio
 from contextlib import suppress
 from time import perf_counter
 
-import pytest
 from conftest import ORDER_MESSAGE
 from mail_server import MailServer
 
@@ -24,7 +23,6 @@ class Watcher:
             self.longest_pause = max(self.longest_pause, perf_counter() - before)
 
 
-@pytest.mark.xfail(strict=True, reason="smtplib blocks. Step 43 fixes this.")
 async def test_a_slow_mail_server_does_not_stop_other_requests() -> None:
     watcher = Watcher()
     with MailServer(delay=0.3) as slow:

@@ -38,6 +38,9 @@ class Conversation(StreamRequestHandler):
 
 class MailServer(ThreadingTCPServer):
     daemon_threads = True
+    # How many connections may wait to be accepted. The default of 5 is too few for
+    # experiments with many emails at once.
+    request_queue_size = 128
     # Otherwise the port stays blocked for a while after the server was stopped.
     allow_reuse_address = True
 
