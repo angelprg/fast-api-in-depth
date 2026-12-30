@@ -4,12 +4,14 @@ from typing import Annotated, ClassVar
 
 from fastapi import Depends, Request
 from sqlalchemy import DateTime, MetaData
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.ext.asyncio import AsyncAttrs, AsyncSession, async_sessionmaker
 from sqlalchemy.orm import DeclarativeBase, MappedAsDataclass
 
 
-class Base(MappedAsDataclass, DeclarativeBase, kw_only=True, eq=False):
+class Base(AsyncAttrs, MappedAsDataclass, DeclarativeBase, kw_only=True, eq=False):
     """The parent of all models. SQLAlchemy collects their tables in `metadata`.
+
+    `AsyncAttrs` adds `awaitable_attrs`, which loads related objects with `await`.
 
     `kw_only` makes constructor arguments readable. `eq=False` keeps two different
     objects from being equal only because their fields have the same values.
