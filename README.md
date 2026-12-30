@@ -149,6 +149,7 @@ GitHub Actions runs the same checks and the tests on every pull request, and bui
 | [03: The first endpoint](https://github.com/angelprg/fast-api-in-depth/pull/3) | `03-first-endpoint` | ASGI, and what FastAPI does between a request and your function |
 | [04: Continuous integration with GitHub Actions](https://github.com/angelprg/fast-api-in-depth/pull/4) | `04-github-actions-ci` | Running lint, types and tests on a clean machine for every pull request |
 | [05: Typed configuration](https://github.com/angelprg/fast-api-in-depth/pull/5) | `05-configuration` | Settings from environment variables, checked at startup, and the application factory |
+| [06: A Docker image for the API](https://github.com/angelprg/fast-api-in-depth/pull/6) | `06-dockerfile` | Images, layers and the build cache, and testing the image in CI |
 
 ## License
 
