@@ -16,11 +16,18 @@ from shop.catalog.errors import (
     CategoryInUseError,
     CategoryNotFoundError,
     ProductNotFoundError,
+    SkuTakenError,
     SlugTakenError,
     UnknownCategoryError,
+    VariantNotFoundError,
 )
-from shop.catalog.models import Category, Product
-from shop.catalog.schemas import CategoryCreate, ProductCreate, ProductUpdate
+from shop.catalog.models import Category, Product, ProductVariant
+from shop.catalog.schemas import (
+    CategoryCreate,
+    ProductCreate,
+    ProductUpdate,
+    VariantCreate,
+)
 from shop.errors import ShopError
 
 
@@ -99,3 +106,26 @@ async def update_product(
 async def delete_product(session: AsyncSession, product: Product) -> None:
     await session.delete(product)
     await session.flush()
+
+
+async def add_variant(
+    session: AsyncSession, product: Product, data: VariantCreate
+) -> ProductVariant:
+    variant = ProductVariant(**data.model_dump())
+    variants = await product.awaitable_attrs.variants
+    variants.append(variant)
+    with constraint_errors({"uq_product_variants_sku": SkuTakenError(variant.sku)}):
+        await session.flush()
+    return variant
+
+
+async def remove_variant(
+    session: AsyncSession, product: Product, variant_id: UUID
+) -> None:
+    variants = await product.awaitable_attrs.variants
+    for variant in variants:
+        if variant.id == variant_id:
+            variants.remove(variant)
+            await session.flush()
+            return
+    raise VariantNotFoundError(variant_id)

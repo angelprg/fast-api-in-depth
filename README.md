@@ -70,7 +70,7 @@ git switch main && git pull
 
 ## Architecture
 
-The project is an installable Python package named `shop`, in `src/shop`. Uvicorn, a web server, passes each request to a FastAPI application. Docker Compose can start the API together with PostgreSQL. Products can be created, listed, read, changed and deleted, and belong to a category.
+The project is an installable Python package named `shop`, in `src/shop`. Uvicorn, a web server, passes each request to a FastAPI application. Docker Compose can start the API together with PostgreSQL. Products can be created, listed, read, changed and deleted, and belong to a category. Each product has variants, such as sizes, with a SKU and a price.
 
 | Path | Purpose |
 |---|---|
@@ -217,6 +217,7 @@ GitHub Actions runs the same checks and the tests on every pull request, and sta
 | Pull request | Branch | What it teaches |
 |---|---|---|
 | [18: Categories](https://github.com/angelprg/fast-api-in-depth/pull/18) | `18-categories` | Foreign keys, relationships, and why lazy loading needs await |
+| [19: Product variants](https://github.com/angelprg/fast-api-in-depth/pull/19) | `19-product-variants` | Ownership with cascades, exact prices, and check constraints |
 
 ## License
 

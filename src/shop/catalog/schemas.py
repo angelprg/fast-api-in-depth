@@ -1,7 +1,7 @@
 """The shapes of catalog data that enter and leave the API."""
 
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import (
@@ -24,6 +24,12 @@ type Slug = Annotated[
 ]
 
 
+# Stock keeping unit: the code that a shop uses for one exact item.
+type Sku = Annotated[
+    str, StringConstraints(pattern=r"^[A-Z0-9]+(-[A-Z0-9]+)*$", max_length=50)
+]
+
+
 class CategoryCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -37,6 +43,26 @@ class CategoryRead(BaseModel):
     id: UUID
     name: str
     slug: str
+
+
+class VariantCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    sku: Sku
+    name: Name
+    # `strict` refuses "1999" and 19.0, which Pydantic would otherwise convert.
+    price_minor: Annotated[int, Field(strict=True, ge=0, le=100_000_000)]
+
+
+class VariantRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    sku: str
+    name: str
+    price_minor: int
+    # The store has one currency. Clients still should not have to guess it.
+    currency: Literal["EUR"] = "EUR"
 
 
 class ProductCreate(BaseModel):
@@ -82,4 +108,5 @@ class ProductRead(BaseModel):
     slug: str
     description: str
     category: CategoryRead | None
+    variants: list[VariantRead]
     created_at: datetime
