@@ -51,6 +51,7 @@ The project is an installable Python package named `shop`, in `src/shop`. It run
 | `src/shop/config.py` | Settings, read from environment variables |
 | `tests/` | The test suite, run with pytest |
 | `.github/workflows/ci.yml` | The checks GitHub runs on every pull request |
+| `Dockerfile` | Builds the image that runs the API |
 | `pyproject.toml` | Project metadata, dependencies, and build and tool settings |
 | `uv.lock` | The exact version of every dependency |
 | `.python-version` | The Python version uv uses for this project |
@@ -91,6 +92,20 @@ Run the tests:
 uv run pytest
 ```
 
+### Running in Docker
+
+This needs [Docker](https://docs.docker.com/get-started/get-docker/) instead of uv. Build the image:
+
+```bash
+docker build --tag shop .
+```
+
+Start a container, and stop it with Ctrl+C:
+
+```bash
+docker run --rm --interactive --tty --publish 8000:8000 shop
+```
+
 ### Changing the settings
 
 Every setting has a default, so this is optional. Settings come from environment variables that start with `SHOP_`, or from a `.env` file:
@@ -121,7 +136,7 @@ Check the types:
 uv run mypy
 ```
 
-GitHub Actions runs the same checks and the tests on every pull request. The steps are in [`ci.yml`](.github/workflows/ci.yml).
+GitHub Actions runs the same checks and the tests on every pull request, and builds and starts the Docker image. The steps are in [`ci.yml`](.github/workflows/ci.yml).
 
 ## Tutorial index
 
@@ -134,6 +149,7 @@ GitHub Actions runs the same checks and the tests on every pull request. The ste
 | [03: The first endpoint](https://github.com/angelprg/fast-api-in-depth/pull/3) | `03-first-endpoint` | ASGI, and what FastAPI does between a request and your function |
 | [04: Continuous integration with GitHub Actions](https://github.com/angelprg/fast-api-in-depth/pull/4) | `04-github-actions-ci` | Running lint, types and tests on a clean machine for every pull request |
 | [05: Typed configuration](https://github.com/angelprg/fast-api-in-depth/pull/5) | `05-configuration` | Settings from environment variables, checked at startup, and the application factory |
+| [06: A Docker image for the API](https://github.com/angelprg/fast-api-in-depth/pull/6) | `06-dockerfile` | Images, layers and the build cache, and testing the image in CI |
 
 ## License
 

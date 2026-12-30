@@ -48,3 +48,23 @@ jobs:
       - name: Run tests
         if: ${{ !cancelled() }}
         run: uv run pytest
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build the image
+        run: docker build --tag shop .
+
+      # A successful build does not prove that the container starts and is reachable.
+      - name: Start a container and call it
+        run: |
+          docker run --detach --name shop-api --publish 8000:8000 shop
+          curl --fail --silent --show-error --retry 10 --retry-delay 1 \
+            --retry-all-errors http://127.0.0.1:8000/health
+
+      - name: Show the container log
+        if: ${{ failure() }}
+        run: docker logs shop-api
