@@ -1,22 +1,10 @@
 from collections.abc import Awaitable, Callable
 from uuid import uuid7
 
-import pytest
 from httpx2 import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from shop.catalog.models import Product, ProductVariant
-from shop.inventory.models import StockItem
-
-
-@pytest.fixture
-async def shirt(session: AsyncSession) -> ProductVariant:
-    variant = ProductVariant(sku="SHIRT-M", name="Size M", price_minor=1999)
-    session.add(Product(name="Shirt", slug="shirt", variants=[variant]))
-    await session.flush()
-    session.add(StockItem(variant_id=variant.id, on_hand=2))
-    await session.commit()
-    return variant
+from shop.catalog.models import ProductVariant
 
 
 async def test_adding_the_same_variant_twice_adds_up(

@@ -11,3 +11,10 @@ class UnknownVariantError(NotFoundError):
 class StockReservedError(ConflictError):
     def __init__(self, reserved: int) -> None:
         super().__init__(f"{reserved} pieces are reserved for orders.")
+
+
+class NotEnoughStockError(ConflictError):
+    def __init__(self, variant_id: UUID, available: int) -> None:
+        super().__init__(
+            f"Only {available} pieces of variant {variant_id} are available."
+        )

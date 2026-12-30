@@ -1,0 +1,32 @@
+from uuid import UUID
+
+from fastapi import APIRouter, status
+
+from shop.database import SessionDep
+from shop.orders import service
+from shop.orders.schemas import OrderRead
+from shop.users.dependencies import CurrentUser
+
+router = APIRouter(prefix="/orders", tags=["orders"])
+
+
+# There is no body: the order consists of what is in the cart.
+@router.post("", status_code=status.HTTP_201_CREATED)
+async def place_order(user: CurrentUser, session: SessionDep) -> OrderRead:
+    order = await service.place_order(session, user.id)
+    await session.commit()
+    return OrderRead.model_validate(order)
+
+
+@router.get("")
+async def list_orders(user: CurrentUser, session: SessionDep) -> list[OrderRead]:
+    orders = await service.list_orders(session, user.id)
+    return [OrderRead.model_validate(order) for order in orders]
+
+
+@router.get("/{order_id}")
+async def read_order(
+    order_id: UUID, user: CurrentUser, session: SessionDep
+) -> OrderRead:
+    order = await service.get_order(session, order_id, user.id)
+    return OrderRead.model_validate(order)

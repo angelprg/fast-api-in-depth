@@ -17,8 +17,10 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
+from shop.catalog.models import Product, ProductVariant
 from shop.config import Settings
 from shop.database import get_session
+from shop.inventory.models import StockItem
 from shop.main import create_app
 from shop.users.dependencies import require_staff
 from shop.users.models import User
@@ -179,6 +181,17 @@ async def customer(
     log_in_as: Callable[[str], Awaitable[dict[str, str]]],
 ) -> dict[str, str]:
     return await log_in_as("ana@example.com")
+
+
+@pytest.fixture
+async def shirt(session: AsyncSession) -> ProductVariant:
+    """A variant that costs 19.99, with 2 pieces in stock."""
+    variant = ProductVariant(sku="SHIRT-M", name="Size M", price_minor=1999)
+    session.add(Product(name="Shirt", slug="shirt", variants=[variant]))
+    await session.flush()
+    session.add(StockItem(variant_id=variant.id, on_hand=2))
+    await session.commit()
+    return variant
 
 
 @pytest.fixture
