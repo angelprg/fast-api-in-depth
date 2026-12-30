@@ -1,10 +1,13 @@
+from collections.abc import AsyncIterator
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Query, Response, status
+from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi.responses import StreamingResponse
 
 from shop.catalog import service
 from shop.catalog.dependencies import ExistingProduct, UnchangedProduct, etag
+from shop.catalog.export import export_variants
 from shop.catalog.schemas import (
     CategoryCreate,
     CategoryRead,
@@ -17,7 +20,7 @@ from shop.catalog.schemas import (
     VariantCreate,
     VariantRead,
 )
-from shop.database import SessionDep
+from shop.database import SessionDep, StreamingSessionDep
 from shop.pagination import Page
 from shop.users.dependencies import StaffOnly
 
@@ -67,8 +70,30 @@ async def list_products(
     )
 
 
-# This must come before `/{product_id}`. FastAPI takes the first path that matches, and
-# would otherwise read "search" as a product id.
+class CSVResponse(StreamingResponse):
+    media_type = "text/csv"
+
+
+def save_as_prices(response: Response) -> None:
+    """Make browsers save the answer as a file instead of showing it."""
+    response.headers["Content-Disposition"] = 'attachment; filename="prices.csv"'
+
+
+# With `yield`, an endpoint returns its answer in pieces, while it is still working on
+# the rest. The headers go first, so the function itself would be too late to set one.
+@router.get(
+    "/export",
+    response_class=CSVResponse,
+    dependencies=[StaffOnly, Depends(save_as_prices)],
+)
+async def export_prices(session: StreamingSessionDep) -> AsyncIterator[str]:
+    """The prices of all variants as a CSV file."""
+    async for piece in export_variants(session):
+        yield piece
+
+
+# This and `/export` must come before `/{product_id}`. FastAPI takes the first path that
+# matches, and would otherwise read "search" as a product id.
 @router.get("/search")
 async def search_products(
     session: SessionDep, search: Annotated[SearchQuery, Query()]
