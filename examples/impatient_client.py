@@ -6,6 +6,7 @@ Run it against an API with a slow mail server, so that the first answer comes to
 
 import asyncio
 import sys
+from uuid import uuid4
 
 import httpx2
 from race_for_stock import log_in
@@ -18,15 +19,17 @@ async def main(variant_id: str, url: str) -> None:
 
         await client.post("/cart/items", json=item, headers=headers)
         print("The phone orders one shirt.")
+        # Made up once for this order, and not for each attempt.
+        order = headers | {"Idempotency-Key": str(uuid4())}
         try:
-            await client.post("/orders", headers=headers, timeout=1)
+            await client.post("/orders", headers=order, timeout=1)
         except httpx2.TimeoutException:
             print("  No answer after 1 second. Did it work?")
 
         await client.post("/cart/items", json=item, headers=headers)
         print("On the laptop, another shirt is put into the cart, for later.")
 
-        again = await client.post("/orders", headers=headers)
+        again = await client.post("/orders", headers=order)
         print(f"The phone tries again: {again.status_code}")
 
         orders = (await client.get("/orders", headers=headers)).json()
