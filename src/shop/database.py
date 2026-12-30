@@ -1,11 +1,15 @@
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
+from contextlib import contextmanager
 from datetime import datetime
 from typing import Annotated, ClassVar
 
 from fastapi import Depends, Request
 from sqlalchemy import DateTime, MetaData
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import DeclarativeBase, MappedAsDataclass
+
+from shop.errors import ShopError
 
 
 class Base(MappedAsDataclass, DeclarativeBase, kw_only=True, eq=False):
@@ -27,6 +31,18 @@ class Base(MappedAsDataclass, DeclarativeBase, kw_only=True, eq=False):
     )
     # Every datetime column stores a moment in time, not a local clock reading.
     type_annotation_map: ClassVar = {datetime: DateTime(timezone=True)}
+
+
+@contextmanager
+def constraint_errors(errors: dict[str, ShopError]) -> Iterator[None]:
+    """Turn the violation of a named constraint into one of our own errors."""
+    try:
+        yield
+    except IntegrityError as error:
+        for constraint, shop_error in errors.items():
+            if f'"{constraint}"' in str(error.orig):
+                raise shop_error from error
+        raise
 
 
 async def get_session(request: Request) -> AsyncIterator[AsyncSession]:
