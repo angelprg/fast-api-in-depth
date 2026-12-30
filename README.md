@@ -294,10 +294,16 @@ GitHub Actions runs the same checks and the tests on every pull request, and sta
 
 ### Measuring under load
 
-[Locust](https://locust.io) simulates many customers at the same time. `load_tests/customers.py` defines two kinds: a `Visitor` looks at products, and a `Buyer` places orders. Buyers need a variant with plenty of stock, whose id is in the variable `VARIANT`, and an API that was started with `SHOP_MAX_OPEN_ORDERS=1000000`. This simulates 20 visitors for 15 seconds:
+[Locust](https://locust.io) simulates many customers at the same time. `load_tests/customers.py` defines three kinds: a `Visitor` asks for the same page again and again, a `Shopper` looks around, searches and opens products, and a `Buyer` places orders. Buyers need a variant with plenty of stock, whose id is in the variable `VARIANT`, and an API that was started with `SHOP_MAX_OPEN_ORDERS=1000000`. This simulates 20 visitors for 15 seconds:
 
 ```bash
 uv run locust --locustfile load_tests/customers.py --headless --users 20 --spawn-rate 50 --run-time 15s --host http://127.0.0.1:8000 --only-summary Visitor
+```
+
+To see where the time goes, start the same with more users and `Shopper` instead of `Visitor`. While it runs, let [py-spy](https://github.com/benfred/py-spy) watch the API from a second container for 10 seconds. The result is `profile.svg`, which you can open in a browser:
+
+```bash
+docker run --rm --pid container:fast-api-in-depth-api-1 --cap-add SYS_PTRACE --volume "$PWD":/out ghcr.io/astral-sh/uv:0.14.0-python3.14-trixie-slim uvx py-spy@0.4.4 record --pid 1 --duration 10 --output /out/profile.svg
 ```
 
 Only measure your own server.
@@ -443,6 +449,12 @@ Then use the "Authorize" button on the same page. The user name is the email add
 | [73: Structured logging](https://github.com/angelprg/fast-api-in-depth/pull/73) | `73-structured-logging` | Context variables, a pure ASGI middleware, and one id from the request to its jobs |
 | [74: Metrics](https://github.com/angelprg/fast-api-in-depth/pull/74) | `74-metrics` | Counters, gauges and histograms with OpenTelemetry, and a dashboard in Grafana |
 | [75: Tracing](https://github.com/angelprg/fast-api-in-depth/pull/75) | `75-tracing` | Spans, and how the context travels from the request through outbox and queue to the job |
+
+### 12. Scalability
+
+| Pull request | Branch | What it teaches |
+|---|---|---|
+| [76: Load test and profile](https://github.com/angelprg/fast-api-in-depth/pull/76) | `76-load-test-and-profile` | Throughput, percentiles and flame graphs, and a connection pool that was not one |
 
 ## License
 

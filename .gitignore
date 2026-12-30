@@ -12,3 +12,7 @@ dist/
 
 # Local settings, which may contain secrets
 .env
+
+# Results of measurements
+profile.svg
+profile.txt

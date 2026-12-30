@@ -5,6 +5,7 @@ separated by commas. BUYERS is the number of people who order, 2 by default.
 """
 
 import os
+import random
 from itertools import cycle
 from uuid import uuid4
 
@@ -23,6 +24,42 @@ class Visitor(HttpUser):
     @task
     def look_at_products(self) -> None:
         self.client.get("/products?limit=10")
+
+
+class Shopper(HttpUser):
+    """Uses the shop as most people do: looks around, searches, and opens products."""
+
+    wait_time = constant(0.1)
+
+    def on_start(self) -> None:
+        page = self.client.get("/products?limit=100").json()
+        self.products = [product["id"] for product in page["items"]]
+        self.categories = [
+            each["slug"] for each in self.client.get("/categories").json()
+        ]
+
+    # The number is a weight: ten of these for two searches.
+    @task(10)
+    def open_product(self) -> None:
+        # Few products are popular, and many are not. `name` groups them in the result.
+        position = min(int(random.paretovariate(1)), len(self.products)) - 1
+        self.client.get(f"/products/{self.products[position]}", name="/products/{id}")
+
+    @task(5)
+    def look_at_newest(self) -> None:
+        self.client.get("/products?limit=20")
+
+    @task(3)
+    def look_at_category(self) -> None:
+        category = random.choice(self.categories)
+        self.client.get(
+            f"/products?limit=20&category={category}", name="/products?category="
+        )
+
+    @task(2)
+    def search(self) -> None:
+        words = random.choice(["wool scarf", "red shirt", "leather bag", "silk"])
+        self.client.get(f"/products/search?q={words}", name="/products/search")
 
 
 class Buyer(HttpUser):
