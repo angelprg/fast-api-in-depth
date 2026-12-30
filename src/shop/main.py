@@ -13,6 +13,8 @@ from shop.config import Settings
 from shop.database import create_engine, create_sessions
 from shop.errors import PROBLEM_RESPONSES, add_error_handlers
 from shop.inventory.router import router as stock_router
+from shop.media.router import router as image_router
+from shop.media.storage import connect_storage
 from shop.orders.router import router as order_router
 from shop.users.login_limit import LoginLimiter
 from shop.users.router import auth_router
@@ -38,7 +40,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.serializable_sessions = create_sessions(
             engine.execution_options(isolation_level="SERIALIZABLE")
         )
-        yield
+        async with connect_storage(config) as image_storage:
+            app.state.image_storage = image_storage
+            yield
         await redis.aclose()
         await engine.dispose()
 
@@ -47,6 +51,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # Without a schema, FastAPI also leaves out /docs and /redoc.
         openapi_url="/openapi.json" if config.docs_enabled else None,
         responses=PROBLEM_RESPONSES,
+        # Checked before the body is read, and so before we know who is calling. A
+        # little more than the largest image, because a form adds some lines around it.
+        max_body_size=6 * 1024 * 1024,
         lifespan=lifespan,
     )
 
@@ -67,6 +74,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health.router)
     app.include_router(category_router)
     app.include_router(product_router)
+    app.include_router(image_router)
     app.include_router(stock_router)
     app.include_router(cart_router)
     app.include_router(order_router)
