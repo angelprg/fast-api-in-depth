@@ -8,6 +8,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from sqlalchemy.exc import TimeoutError as NoConnectionError
 from starlette.exceptions import HTTPException
 
 
@@ -85,6 +86,13 @@ def handle_invalid_request(
     return problem_response(422, "The request is not valid.", errors)
 
 
+def handle_no_connection(request: Request, error: NoConnectionError) -> ProblemResponse:
+    """All database connections are in use, and none became free in time."""
+    return problem_response(
+        503, "The shop is very busy. Please try again.", headers={"Retry-After": "5"}
+    )
+
+
 # Replaces the 422 that FastAPI documents by default, which has another format.
 PROBLEM_RESPONSES: dict[int | str, dict[str, Any]] = {
     422: {"model": Problem, "description": "The request is not valid"}
@@ -97,3 +105,4 @@ def add_error_handlers(app: FastAPI) -> None:
     app.exception_handler(ShopError)(handle_shop_error)
     app.exception_handler(HTTPException)(handle_http_exception)
     app.exception_handler(RequestValidationError)(handle_invalid_request)
+    app.exception_handler(NoConnectionError)(handle_no_connection)

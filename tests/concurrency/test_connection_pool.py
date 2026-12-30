@@ -1,10 +1,10 @@
 import asyncio
 from collections.abc import Awaitable, Callable
-from contextlib import suppress
+from contextlib import AsyncExitStack, suppress
 
-import pytest
 from fastapi import FastAPI
 from httpx2 import AsyncClient
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from shop.catalog.models import Product, ProductVariant
@@ -28,10 +28,6 @@ class SlowMessenger:
         await self.may_continue.wait()
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Orders keep their connection while they send emails. Step 47 fixes this.",
-)
 async def test_waiting_for_emails_does_not_use_up_the_connections(
     app: FastAPI,
     client: AsyncClient,
@@ -64,3 +60,16 @@ async def test_waiting_for_emails_does_not_use_up_the_connections(
         messenger.may_continue.set()
 
     assert answer is not None
+
+
+async def test_a_busy_shop_says_so(app: FastAPI, client: AsyncClient) -> None:
+    sessions = app.state.sessions
+    async with AsyncExitStack() as stack:
+        for _ in range(ORDERS):
+            session = await stack.enter_async_context(sessions())
+            await session.execute(text("SELECT 1"))
+
+        response = await client.get("/products")
+
+    assert response.status_code == 503
+    assert response.headers["Retry-After"] == "5"

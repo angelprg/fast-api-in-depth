@@ -127,14 +127,18 @@ async def test_the_store_hears_about_an_order(
     assert message.total_minor == 3998
 
 
-async def test_there_is_no_order_that_the_store_does_not_know(
+async def test_an_order_counts_even_if_the_store_cannot_be_told(
     client: AsyncClient,
     customer: dict[str, str],
     messenger: FakeMessenger,
     shirt: ProductVariant,
     order: PlaceOrder,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     messenger.is_broken = True
 
-    assert (await order({shirt.id: 1})).status_code == 503
-    assert (await client.get("/orders", headers=customer)).json() == []
+    placed = await order({shirt.id: 1})
+
+    assert placed.status_code == 201
+    assert (await client.get("/orders", headers=customer)).json() == [placed.json()]
+    assert f"Nobody was told about order {placed.json()['id']}" in caplog.text
