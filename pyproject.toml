@@ -5,6 +5,7 @@ description = "A product catalog API that doubles as an in-depth FastAPI tutoria
 requires-python = ">=3.14"
 license = "MIT"
 dependencies = [
+    "aiosmtplib>=5.1.5",
     "alembic>=1.20.1",
     "asyncpg>=0.32.0",
     "fastapi>=0.170.4",
