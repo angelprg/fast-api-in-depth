@@ -49,6 +49,7 @@ The project is an installable Python package named `shop`, in `src/shop`. It run
 |---|---|
 | `src/shop/main.py` | Builds the FastAPI application |
 | `src/shop/config.py` | Settings, read from environment variables |
+| `src/shop/catalog/` | The catalog module: what the store sells |
 | `tests/` | The test suite, run with pytest |
 | `.github/workflows/ci.yml` | The checks GitHub runs on every pull request |
 | `Dockerfile` | Builds the image that runs the API |
@@ -150,6 +151,12 @@ GitHub Actions runs the same checks and the tests on every pull request, and bui
 | [04: Continuous integration with GitHub Actions](https://github.com/angelprg/fast-api-in-depth/pull/4) | `04-github-actions-ci` | Running lint, types and tests on a clean machine for every pull request |
 | [05: Typed configuration](https://github.com/angelprg/fast-api-in-depth/pull/5) | `05-configuration` | Settings from environment variables, checked at startup, and the application factory |
 | [06: A Docker image for the API](https://github.com/angelprg/fast-api-in-depth/pull/6) | `06-dockerfile` | Images, layers and the build cache, and testing the image in CI |
+
+### 2. Core API
+
+| Pull request | Branch | What it teaches |
+|---|---|---|
+| [07: Pydantic schemas](https://github.com/angelprg/fast-api-in-depth/pull/7) | `07-pydantic-schemas` | How Pydantic v2 validates and converts data, `Annotated` and the `type` statement |
 
 ## License
 

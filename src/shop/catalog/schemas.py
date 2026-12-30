@@ -1,0 +1,42 @@
+"""The shapes of product data that enter and leave the API."""
+
+from datetime import datetime
+from typing import Annotated
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+# `type` creates a named type alias (Python 3.12). `Annotated` keeps `str` as the type
+# and attaches rules to it, which mypy ignores and Pydantic enforces.
+type ProductName = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)
+]
+
+# The part of a URL that identifies a product to people, such as `red-cotton-shirt`.
+type Slug = Annotated[
+    str, StringConstraints(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$", max_length=200)
+]
+
+
+class ProductCreate(BaseModel):
+    """What a client sends to create a product."""
+
+    # The default is to drop unknown fields silently, which hides a client's typos.
+    model_config = ConfigDict(extra="forbid")
+
+    name: ProductName
+    slug: Slug
+    description: Annotated[str, Field(max_length=5000)] = ""
+
+
+class ProductRead(BaseModel):
+    """What the API returns. Only the fields listed here can ever leave it."""
+
+    # Lets Pydantic read attributes from an ordinary object, not only from a dict.
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    name: str
+    slug: str
+    description: str
+    created_at: datetime
