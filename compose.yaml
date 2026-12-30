@@ -62,9 +62,10 @@ services:
       start_interval: 500ms
     develop:
       watch:
-        - action: sync+restart
+        # The code in the image is complete and cannot be changed from outside, so a change
+        # needs a new image. Only its last layers are built again, which takes seconds.
+        - action: rebuild
           path: ./src
-          target: /app/src
         - action: rebuild
           path: uv.lock
 
@@ -95,9 +96,8 @@ services:
         condition: service_healthy
     develop:
       watch:
-        - action: sync+restart
+        - action: rebuild
           path: ./src
-          target: /app/src
         - action: rebuild
           path: uv.lock
 
@@ -120,9 +120,8 @@ services:
         condition: service_healthy
     develop:
       watch:
-        - action: sync+restart
+        - action: rebuild
           path: ./src
-          target: /app/src
         - action: rebuild
           path: uv.lock
 
@@ -142,9 +141,8 @@ services:
         condition: service_healthy
     develop:
       watch:
-        - action: sync+restart
+        - action: rebuild
           path: ./src
-          target: /app/src
         - action: rebuild
           path: uv.lock
 
