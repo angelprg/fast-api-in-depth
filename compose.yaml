@@ -44,6 +44,19 @@ services:
         condition: service_completed_successfully
       mail:
         condition: service_healthy
+    # `docker compose up --wait` returns when this succeeds. The image has no curl.
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request as r; r.urlopen("http://127.0.0.1:8000/health/ready")
+      interval: 5s
+      timeout: 5s
+      retries: 3
+      # Asks more often while the API is starting, and failures do not count yet.
+      start_period: 30s
+      start_interval: 500ms
     develop:
       watch:
         - action: sync+restart

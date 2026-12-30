@@ -96,14 +96,12 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # --wait returns when the database is healthy, or fails if a service stops.
+      # --wait returns when all services are healthy, or fails if one of them stops.
       - name: Build the image and start all services
         run: docker compose up --build --detach --wait
 
       - name: Call the API
-        run: |
-          curl --fail --silent --show-error --retry 10 --retry-delay 1 \
-            --retry-all-errors http://127.0.0.1:8000/health
+        run: curl --fail --silent --show-error http://127.0.0.1:8000/products
 
       - name: Query the database
         run: docker compose exec -T db psql --username=shop --command='SELECT version()'
