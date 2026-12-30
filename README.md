@@ -332,6 +332,7 @@ Then use the "Authorize" button on the same page. The user name is the email add
 | Pull request | Branch | What it teaches |
 |---|---|---|
 | [42: Blocking the event loop](https://github.com/angelprg/fast-api-in-depth/pull/42) | `42-blocking-the-event-loop` | **Problem:** one blocking call stops every request. Load tests with Locust, and percentiles |
+| [43: Waiting without blocking](https://github.com/angelprg/fast-api-in-depth/pull/43) | `43-non-blocking-email` | Async clients against threads, measured, and when to use which |
 
 ## License
 
