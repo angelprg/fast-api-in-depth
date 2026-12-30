@@ -224,6 +224,7 @@ GitHub Actions runs the same checks and the tests on every pull request, and sta
 | [21: Loading strategies](https://github.com/angelprg/fast-api-in-depth/pull/21) | `21-loading-strategies` | `joinedload`, `selectinload`, and making lazy loading an error |
 | [22: Filtering and sorting](https://github.com/angelprg/fast-api-in-depth/pull/22) | `22-filtering-and-sorting` | Composable queries, query parameter models, and safe sorting |
 | [23: Offset pagination](https://github.com/angelprg/fast-api-in-depth/pull/23) | `23-offset-pagination` | `LIMIT` and `OFFSET`, generic types, and their two weaknesses |
+| [24: Reading query plans](https://github.com/angelprg/fast-api-in-depth/pull/24) | `24-slow-queries` | **Problem:** `EXPLAIN ANALYZE` on 200,000 products, before any index exists |
 
 ## License
 
