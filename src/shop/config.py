@@ -1,7 +1,7 @@
 import base64
 import secrets
 from datetime import timedelta
-from typing import Annotated, Self
+from typing import Annotated, Literal, Self
 
 from fastapi import Depends, Request
 from pydantic import (
@@ -39,6 +39,9 @@ class Settings(BaseSettings):
 
     app_name: str = "Shop API"
     docs_enabled: bool = True
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+    # Text for people, JSON for programs that collect logs.
+    log_format: Literal["text", "json"] = "text"
     # `postgresql` is the database, and `asyncpg` the driver SQLAlchemy talks through.
     database_url: PostgresDsn = PostgresDsn(
         "postgresql+asyncpg://shop:shop@127.0.0.1:5432/shop"
