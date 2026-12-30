@@ -103,6 +103,7 @@ uv run mypy
 | Pull request | Branch | What it teaches |
 |---|---|---|
 | [01: Project setup with uv](https://github.com/angelprg/fast-api-in-depth/pull/1) | `01-project-setup` | Packages, virtual environments and lockfiles with uv and `pyproject.toml` |
+| [02: Code quality with Ruff and mypy](https://github.com/angelprg/fast-api-in-depth/pull/2) | `02-code-quality` | What a linter, a formatter and a type checker each catch, and `X | Y` types |
 
 ## License
 
