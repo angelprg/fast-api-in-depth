@@ -8,6 +8,7 @@ import logging
 from datetime import timedelta
 from uuid import UUID
 
+from httpx2 import AsyncClient
 from taskiq import (
     AsyncBroker,
     ScheduleSource,
@@ -23,6 +24,7 @@ from taskiq_redis import ListRedisScheduleSource, RedisStreamBroker
 from shop.config import Settings
 from shop.database import create_engine, create_sessions
 from shop.notifications.email import EmailMessenger
+from shop.notifications.webhooks import EventType, WebhookSender
 from shop.orders.events import Event, OrderPlaced
 from shop.orders.expiry import cancel_expired_orders
 from shop.orders.handlers import announce_order
@@ -52,13 +54,25 @@ async def cancel_expired_orders_job(
         logger.info("%d orders have expired", count)
 
 
+async def send_webhook_job(
+    kind: EventType,
+    order_id: UUID,
+    state: TaskiqState = TaskiqDepends(),  # noqa: B008
+) -> None:
+    webhooks: WebhookSender | None = state.webhooks
+    # Not every store has a system that wants to know.
+    if webhooks:
+        await webhooks.send(kind, order_id)
+
+
 class JobQueue:
-    """Fulfils the port `EventPublisher`: an event can become a job."""
+    """Fulfils the port `EventPublisher`: an event becomes one or two jobs."""
 
     def __init__(self, broker: AsyncBroker) -> None:
         # A fixed name, because it is stored in the queue. Jobs that are waiting there
         # must still be found after the function has been renamed.
         self.announce_order = broker.register_task(announce_order_job, "announce_order")
+        self.send_webhook = broker.register_task(send_webhook_job, "send_webhook")
         # The scheduler reads this. The five stars stand for minute, hour, day, month
         # and day of the week, and mean "every minute".
         broker.register_task(
@@ -69,9 +83,10 @@ class JobQueue:
         )
 
     async def publish(self, event: Event) -> None:
-        # The other events need no work, only somebody who shows them.
+        # Two jobs, because each may fail and be repeated without the other.
         if isinstance(event, OrderPlaced):
             await self.announce_order.kiq(event.order_id)
+        await self.send_webhook.kiq(event.kind, event.order_id)
 
 
 class RedisSchedules(ListRedisScheduleSource):
@@ -124,9 +139,17 @@ def create_broker(settings: Settings | None = None) -> AsyncBroker:
         state.engine = create_engine(config)
         state.sessions = create_sessions(state.engine)
         state.messenger = EmailMessenger(config, state.sessions)
+        # Keeps connections open between requests, like the pool of the database.
+        state.http = AsyncClient(timeout=config.webhook_timeout.total_seconds())
+        state.webhooks = None
+        if config.webhook_url and config.webhook_secret:
+            state.webhooks = WebhookSender(
+                state.http, str(config.webhook_url), config.webhook_secret
+            )
 
     @broker.on_event(TaskiqEvents.WORKER_SHUTDOWN)
     async def stop(state: TaskiqState) -> None:
+        await state.http.aclose()
         await state.engine.dispose()
 
     return broker
