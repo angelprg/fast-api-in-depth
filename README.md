@@ -192,6 +192,7 @@ GitHub Actions runs the same checks and the tests on every pull request, and sta
 | [09: Dependency injection](https://github.com/angelprg/fast-api-in-depth/pull/9) | `09-dependency-injection` | `Depends`, the dependency graph, and replacing dependencies in tests |
 | [10: Error handling](https://github.com/angelprg/fast-api-in-depth/pull/10) | `10-error-handling` | Exception handlers, one error format, and keeping HTTP out of business errors |
 | [11: Async primer](https://github.com/angelprg/fast-api-in-depth/pull/11) | `11-async-primer` | Coroutines, the event loop, and choosing between `def` and `async def` |
+| [12: Docker Compose and PostgreSQL](https://github.com/angelprg/fast-api-in-depth/pull/12) | `12-compose-postgres` | Services, volumes and health checks, and why started is not the same as ready |
 
 ## License
 
