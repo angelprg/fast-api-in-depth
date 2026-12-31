@@ -33,6 +33,7 @@ services:
       <<: *addresses
       # For this laptop only. A real secret never belongs in a repository.
       SHOP_JWT_SECRET: not-a-secret-just-for-local-development
+      SHOP_STOREFRONT_SECRET: not-a-secret-just-for-local-development
       # Uvicorn starts this many processes, and each has a pool of its own. Together with
       # the worker (15) and the relay (2), there are at most 37 of 100 connections.
       # `:-4` is the default. To compare: API_PROCESSES=1 docker compose up --detach api

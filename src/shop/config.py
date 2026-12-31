@@ -103,6 +103,9 @@ class Settings(BaseSettings):
     jwt_secret: Annotated[SecretStr, Field(min_length=32)] = Field(
         default_factory=lambda: SecretStr(secrets.token_urlsafe(32))
     )
+    # Our website sends this with the address of its visitor. Whoever knows it can claim
+    # any address, and so avoid the login limit. Without it, we believe nobody.
+    storefront_secret: Annotated[SecretStr, Field(min_length=32)] | None = None
     # How many API processes there are. Uvicorn reads the same variable, so this one has
     # no prefix.
     web_concurrency: PositiveInt = Field(1, validation_alias="WEB_CONCURRENCY")
