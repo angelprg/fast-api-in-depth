@@ -490,6 +490,7 @@ Then use the "Authorize" button on the same page. The user name is the email add
 | Pull request | Branch | What it teaches |
 |---|---|---|
 | [86: Products by slug](https://github.com/angelprg/fast-api-in-depth/pull/86) | `86-product-by-slug` | An address for people next to the one for programs |
+| [87: Images in lists](https://github.com/angelprg/fast-api-in-depth/pull/87) | `87-images-in-lists` | How a module uses another one without importing it |
 
 ## License
 
