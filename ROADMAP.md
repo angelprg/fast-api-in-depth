@@ -170,3 +170,4 @@ The [second tutorial](https://github.com/angelprg/nextjs-in-depth) builds a webs
 |---|---|---|---|---|
 | 86 | `86-product-by-slug` | A second address for the same thing | Reading a product by its slug | 80 |
 | 87 | `87-images-in-lists` | Inverting a dependency with a port | Product lists with the first image of each product | 86 |
+| 88 | `88-trusted-client-address` | Which headers a server may believe | The login limit counts the visitors of our website | 36 |
