@@ -30,6 +30,7 @@ from shop.jobs import JobQueue
 from shop.main import create_app
 from shop.media.formats import ImageFormat
 from shop.media.ports import UploadForm
+from shop.media.public import FirstImages
 from shop.notifications.models import SentEmail
 from shop.orders.outbox import publish_saved_events
 from shop.orders.ports import MessageLine, OrderMessage
@@ -220,6 +221,7 @@ class FakeImageStorage:
 @pytest.fixture
 def image_storage(app: FastAPI) -> FakeImageStorage:
     app.state.image_storage = storage = FakeImageStorage()
+    app.state.product_images = FirstImages(storage)
     return storage
 
 

@@ -15,6 +15,7 @@ from shop.database import create_engine, create_sessions
 from shop.errors import PROBLEM_RESPONSES, add_error_handlers
 from shop.inventory.router import router as stock_router
 from shop.logs import configure_logging
+from shop.media.public import FirstImages
 from shop.media.router import router as image_router
 from shop.media.storage import connect_storage
 from shop.notifications.webhooks import documentation as webhook_documentation
@@ -69,6 +70,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             live_updates.listening(),
         ):
             app.state.image_storage = image_storage
+            # The only place that knows both modules.
+            app.state.product_images = FirstImages(image_storage)
             with when_asked_to_stop(live_updates.stop):
                 yield
         await cache_redis.aclose()

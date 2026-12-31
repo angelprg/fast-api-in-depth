@@ -114,6 +114,12 @@ class ProductRead(BaseModel):
     created_at: datetime
 
 
+class ListedProduct(ProductRead):
+    """A product in a list, with everything that a card on a website shows."""
+
+    image_url: str | None
+
+
 class ProductSort(StrEnum):
     """The members are strings, so they can be compared with and sent as text."""
 
@@ -157,7 +163,7 @@ class SearchQuery(BaseModel):
 
 
 class SearchResults(BaseModel):
-    items: list[ProductRead]
+    items: list[ListedProduct]
 
 
 class ProductPosition(BaseModel):

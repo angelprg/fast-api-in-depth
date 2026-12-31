@@ -1,18 +1,22 @@
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from functools import partial
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response, status
 from fastapi.responses import StreamingResponse
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from shop.catalog import service
 from shop.catalog.dependencies import ExistingProduct, UnchangedProduct, etag
 from shop.catalog.export import export_variants
+from shop.catalog.models import Product
 from shop.catalog.page_cache import PageCacheDep
+from shop.catalog.ports import ProductImages, ProductImagesDep
 from shop.catalog.schemas import (
     CategoryCreate,
     CategoryRead,
+    ListedProduct,
     ProductCreate,
     ProductQuery,
     ProductRead,
@@ -62,13 +66,29 @@ async def create_product(
     return ProductRead.model_validate(product)
 
 
+async def with_images(
+    session: AsyncSession, images: ProductImages, products: Sequence[Product]
+) -> list[ListedProduct]:
+    # One question for the whole list, and not one for each product.
+    urls = await images.first_urls(session, [product.id for product in products])
+    return [
+        ListedProduct(
+            **ProductRead.model_validate(product).model_dump(),
+            image_url=urls.get(product.id),
+        )
+        for product in products
+    ]
+
+
 @router.get("")
 async def list_products(
-    session: ReadingSessionDep, filters: Annotated[ProductQuery, Query()]
-) -> Page[ProductRead]:
+    session: ReadingSessionDep,
+    images: ProductImagesDep,
+    filters: Annotated[ProductQuery, Query()],
+) -> Page[ListedProduct]:
     products, next_cursor = await service.list_products(session, filters)
     return Page(
-        items=[ProductRead.model_validate(product) for product in products],
+        items=await with_images(session, images, products),
         next_cursor=next_cursor,
     )
 
@@ -99,12 +119,12 @@ async def export_prices(session: StreamingSessionDep) -> AsyncIterator[str]:
 # matches, and would otherwise read "search" as a product id.
 @router.get("/search")
 async def search_products(
-    session: ReadingSessionDep, search: Annotated[SearchQuery, Query()]
+    session: ReadingSessionDep,
+    images: ProductImagesDep,
+    search: Annotated[SearchQuery, Query()],
 ) -> SearchResults:
     products = await service.search_products(session, search)
-    return SearchResults(
-        items=[ProductRead.model_validate(product) for product in products]
-    )
+    return SearchResults(items=await with_images(session, images, products))
 
 
 # Two parts after `/products`, so it cannot be mistaken for the endpoint below.
