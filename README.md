@@ -491,6 +491,7 @@ Then use the "Authorize" button on the same page. The user name is the email add
 |---|---|---|
 | [86: Products by slug](https://github.com/angelprg/fast-api-in-depth/pull/86) | `86-product-by-slug` | An address for people next to the one for programs |
 | [87: Images in lists](https://github.com/angelprg/fast-api-in-depth/pull/87) | `87-images-in-lists` | How a module uses another one without importing it |
+| [88: Trusted client address](https://github.com/angelprg/fast-api-in-depth/pull/88) | `88-trusted-client-address` | Why a header is only a claim, and whom to believe |
 
 ## License
 

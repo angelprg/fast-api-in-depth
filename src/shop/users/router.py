@@ -7,6 +7,7 @@ from fastapi.security import OAuth2PasswordRequestForm
 from shop.config import Settings, SettingsDep
 from shop.database import SessionDep
 from shop.users import service, sessions
+from shop.users.client_address import get_client_address
 from shop.users.dependencies import CurrentUser
 from shop.users.errors import ReusedTokenError
 from shop.users.login_limit import LoginLimiter
@@ -51,10 +52,9 @@ async def log_in(
     session: SessionDep,
     settings: SettingsDep,
     limiter: Annotated[LoginLimiter, Depends(get_login_limiter)],
-    request: Request,
+    client: Annotated[str, Depends(get_client_address)],
 ) -> TokenPair:
     # Address and account together: a stranger cannot lock out the owner from afar.
-    client = request.client.host if request.client else "unknown"
     limit_key = f"{client}:{form.username.lower()}"
     await limiter.count_attempt(limit_key)
     user = await service.log_in(session, form.username, form.password)
