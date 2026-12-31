@@ -22,6 +22,24 @@ async def test_a_created_product_can_be_read_back(client: AsyncClient) -> None:
     assert (await client.get(f"/products/{product['id']}")).json() == product
 
 
+async def test_a_product_can_be_read_by_its_slug(client: AsyncClient) -> None:
+    await create(client, slug="blue-shirt")
+    product = await create(client)
+
+    response = await client.get("/products/by-slug/red-shirt")
+
+    assert response.json() == product
+
+
+@pytest.mark.parametrize(("slug", "status"), [("unknown", 404), ("Not a slug", 422)])
+async def test_other_slugs_lead_to_no_product(
+    client: AsyncClient, slug: str, status: int
+) -> None:
+    response = await client.get(f"/products/by-slug/{slug}")
+
+    assert response.status_code == status
+
+
 async def test_the_list_returns_the_newest_products_up_to_the_limit(
     client: AsyncClient,
 ) -> None:

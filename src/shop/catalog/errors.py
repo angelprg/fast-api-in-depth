@@ -14,6 +14,11 @@ class ProductNotFoundError(NotFoundError):
         super().__init__(f"There is no product with id {product_id}.")
 
 
+class ProductSlugNotFoundError(NotFoundError):
+    def __init__(self, slug: str) -> None:
+        super().__init__(f"There is no product with the slug '{slug}'.")
+
+
 class SlugTakenError(ConflictError):
     def __init__(self, slug: str) -> None:
         super().__init__(f"The slug '{slug}' is already in use.")

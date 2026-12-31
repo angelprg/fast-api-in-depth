@@ -485,6 +485,12 @@ Then use the "Authorize" button on the same page. The user name is the email add
 | [84: Zero-downtime migrations](https://github.com/angelprg/fast-api-in-depth/pull/84) | `84-zero-downtime-migrations` | Expand and contract, lock timeouts, filling in portions, and renaming a column in an open shop |
 | [85: A production image](https://github.com/angelprg/fast-api-in-depth/pull/85) | `85-production-image` | Two stages, no root, compiled in advance, and why the image did not get smaller |
 
+### 14. For the storefront
+
+| Pull request | Branch | What it teaches |
+|---|---|---|
+| [86: Products by slug](https://github.com/angelprg/fast-api-in-depth/pull/86) | `86-product-by-slug` | An address for people next to the one for programs |
+
 ## License
 
 [MIT](LICENSE)

@@ -17,6 +17,7 @@ from shop.catalog.errors import (
     CategoryInUseError,
     CategoryNotFoundError,
     ProductNotFoundError,
+    ProductSlugNotFoundError,
     SkuTakenError,
     SlugTakenError,
     UnknownCategoryError,
@@ -171,6 +172,14 @@ async def get_product(session: AsyncSession, product_id: UUID) -> Product:
     product = await session.get(Product, product_id, options=WITH_DETAILS)
     if product is None:
         raise ProductNotFoundError(product_id)
+    return product
+
+
+async def get_product_by_slug(session: AsyncSession, slug: str) -> Product:
+    query = select(Product).where(Product.slug == slug).options(*WITH_DETAILS)
+    product = (await session.scalars(query)).one_or_none()
+    if product is None:
+        raise ProductSlugNotFoundError(slug)
     return product
 
 

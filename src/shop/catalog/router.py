@@ -19,6 +19,7 @@ from shop.catalog.schemas import (
     ProductUpdate,
     SearchQuery,
     SearchResults,
+    Slug,
     VariantCreate,
     VariantRead,
 )
@@ -104,6 +105,13 @@ async def search_products(
     return SearchResults(
         items=[ProductRead.model_validate(product) for product in products]
     )
+
+
+# Two parts after `/products`, so it cannot be mistaken for the endpoint below.
+@router.get("/by-slug/{slug}")
+async def read_product_by_slug(slug: Slug, session: ReadingSessionDep) -> ProductRead:
+    """For websites, whose addresses contain the slug and not the id."""
+    return ProductRead.model_validate(await service.get_product_by_slug(session, slug))
 
 
 # FastAPI sends a `Response` as it is, without looking at it. `response_model` still
